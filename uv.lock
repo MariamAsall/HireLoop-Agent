@@ -671,7 +671,7 @@ wheels = [
 [[package]]
 name = "recruiter-agent"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "google-genai" },
     { name = "pydantic" },
