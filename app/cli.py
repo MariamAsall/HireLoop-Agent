@@ -225,6 +225,22 @@ def cmd_webhook(args):
     serve_webhooks(conn, args.port)
 
 
+def cmd_receipt(args):
+    """Show every message sent to one person, with where each part came from and the checks it passed."""
+    from .receipts import render
+    _, conn, *_ = context(args)
+    rows = conn.execute(
+        "SELECT m.kind, m.text, m.sources_json, m.sent_at, c.name FROM messages m "
+        "JOIN role_candidates rc ON rc.id=m.role_candidate_id JOIN candidates c ON c.id=rc.candidate_id "
+        "WHERE rc.role_id=? AND (c.linkedin_id=? OR lower(c.name)=lower(?)) AND m.direction='out' ORDER BY m.id",
+        (args.role_id, args.person, args.person)).fetchall()
+    if not rows:
+        print(f"No messages sent to '{args.person}' for {args.role_id}.")
+    for r in rows:
+        print(f"\n===== {r['kind']} to {r['name']} at {r['sent_at'][:16]}\n{r['text']}\n")
+        print(render(json.loads(r["sources_json"])) if r["sources_json"] else "(no receipt)")
+
+
 def cmd_mark_applied(args):
     """Email method: the team marks people whose CV arrived by email (no inbox integration in the prototype)."""
     _, conn, clock, *_ = context(args)
@@ -284,6 +300,8 @@ def main(argv=None):
     s = sub.add_parser("schedule", help="run hourly in working hours, forever"); s.set_defaults(fn=cmd_schedule)
     s = sub.add_parser("webhook", help="receive Unipile webhooks"); s.add_argument("--port", type=int, default=8787)
     s.set_defaults(fn=cmd_webhook)
+    s = sub.add_parser("receipt", help="where every part of the messages sent to a person came from")
+    s.add_argument("role_id"); s.add_argument("person", help="LinkedIn id or full name"); s.set_defaults(fn=cmd_receipt)
     s = sub.add_parser("mark-applied", help="mark someone applied (CV received by email)")
     s.add_argument("role_id"); s.add_argument("person", help="LinkedIn id or full name"); s.add_argument("--note")
     s.set_defaults(fn=cmd_mark_applied)
