@@ -28,8 +28,8 @@ pacing:
   active_end: "18:00"
 
 workflow:
-  follow_up_after_days: 2
-  no_response_after_days: 3
+  follow_up_after_days: 2        # working days (Sunday to Thursday)
+  no_response_after_days: 3      # working days after the follow-up
   not_interested_block_days: 90
   min_score_to_contact: 60
 
