@@ -211,13 +211,25 @@ def approved(conn, role_id: str) -> bool:
 HOOK_LINE = {"en": "I noticed {hook}, which is why I thought of you.", "ar": "لفت نظري {hook}، وعشان كده فكرت فيك."}
 
 
-def with_hook_line(body: str, kind: str, role: dict, cfg: dict) -> str:
+REGREET = {"en": "Hi {first_name}, good to be in touch again.", "ar": "أهلاً {first_name}، مبسوط إننا بنتواصل تاني."}
+
+
+def with_hook_line(body: str, kind: str, role: dict, cfg: dict, already_connected: bool = False) -> str:
     """When invitations go without a note (free LinkedIn account), the personal line moves into the job
-    message, right after the greeting, so every candidate still gets one true detail from their profile."""
-    if kind != "job" or cfg["linkedin"].get("invite_notes", True) or "{hook}" in body:
+    message, right after the greeting, so every candidate still gets one true detail from their profile.
+
+    Someone from the talent pool who is already a connection gets no invitation at all, so "Thanks for
+    connecting" would be wrong: the greeting becomes a fixed "good to be in touch again" line, and the
+    personal line moves in the same way."""
+    if kind != "job" or "{hook}" in body:
         return body
+    lang = role.get("language", "en")
     first, _, rest = body.partition("\n")
-    return f"{first}\n\n{HOOK_LINE[role.get('language', 'en')]}\n{rest}"
+    if already_connected:
+        first = REGREET[lang]
+    elif cfg["linkedin"].get("invite_notes", True):
+        return body
+    return f"{first}\n\n{HOOK_LINE[lang]}\n{rest}"
 
 
 def hook_problems(hook: str, cand: dict) -> list[str]:
@@ -238,7 +250,7 @@ def personalize(kind: str, role: dict, cand: dict, hooks: list[str], conn, cfg: 
 
 
 def personalize_with_receipt(kind: str, role: dict, cand: dict, hooks: list[str], conn, cfg: dict,
-                             llm: LLM) -> tuple[str | None, list[str], dict | None]:
+                             llm: LLM, already_connected: bool = False) -> tuple[str | None, list[str], dict | None]:
     """Fill the approved template for one candidate. Returns (text, problems, receipt).
 
     The approved wording never changes: the AI may only write the personal line that goes into the {hook}
@@ -246,7 +258,7 @@ def personalize_with_receipt(kind: str, role: dict, cand: dict, hooks: list[str]
     rule-built lines are tried, longest first. The receipt records where every part came from."""
     from . import receipts
     template = load_templates(conn, role["id"])[kind]
-    body = with_hook_line(template["body"], kind, role, cfg)
+    body = with_hook_line(template["body"], kind, role, cfg, already_connected)
     tried: list[str] = []
     candidates = [(h, "rules (built from profile fields)") for h in (hooks or [""])]
     if llm.enabled and hooks and "{hook}" in body:

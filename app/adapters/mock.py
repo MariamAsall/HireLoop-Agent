@@ -23,6 +23,8 @@ REPLIES = {
 }
 ACCEPT_AFTER_H = 10
 APPLY_AFTER_H = 6
+WITHDRAWN_REINVITE_DAYS = 21   # LinkedIn: a withdrawn invitation cannot be re-sent for about 3 weeks
+NEW_TOPIC_DAYS = 7
 
 
 class MockLinkedIn(LinkedInAdapter):
@@ -74,8 +76,10 @@ class MockLinkedIn(LinkedInAdapter):
             msg, self.fail_next = self.fail_next, None
             raise LinkedInError(msg, warning=True)
         pid = profile["public_id"]
-        if pid in self.state["invites"]:
-            raise LinkedInError(f"already invited {pid}")
+        prev = self.state["invites"].get(pid)
+        if prev and (prev["accepted"] or not prev["withdrawn"] or
+                     self._now() < datetime.fromisoformat(prev["sent_at"]) + timedelta(days=WITHDRAWN_REINVITE_DAYS)):
+            raise LinkedInError(f"already invited {pid}")   # LinkedIn blocks re-inviting for 3 weeks
         inv = "inv_" + uuid.uuid4().hex[:8]
         self.state["invites"][pid] = {"id": inv, "note": note, "sent_at": self._now().isoformat(),
                                       "accepted": False, "withdrawn": False}
@@ -94,6 +98,8 @@ class MockLinkedIn(LinkedInAdapter):
         if not inv or not inv["accepted"]:
             raise LinkedInError(f"{pid} is not a connection")
         chat = self.state["chats"].setdefault(pid, {"id": "chat_" + uuid.uuid4().hex[:8], "msgs": [], "script": 0})
+        if chat["msgs"] and self._now() > datetime.fromisoformat(chat["msgs"][-1]["at"]) + timedelta(days=NEW_TOPIC_DAYS):
+            chat["script"], chat["applied"] = 0, None   # a new role weeks later: the persona answers afresh
         chat["msgs"].append({"dir": "out", "text": text, "at": self._now().isoformat()})
         self._save()
         return chat["id"]

@@ -77,10 +77,21 @@ def build(kind: str, body: str, text: str, vars_: dict, role: dict, cand: dict, 
     return {
         "kind": kind,
         "template": {"approved_by": (template or {}).get("approved_by"), "approved_at": (template or {}).get("approved_at"),
-                     "wording": "unchanged approved template; only placeholders filled"},
+                     "wording": _wording(body, template)},
         "parts": parts,
         "checks": checks,
     }
+
+
+def _wording(body: str, template: dict | None) -> str:
+    """Say exactly how the sent wording relates to the approved template."""
+    approved = (template or {}).get("body")
+    if approved is None or body == approved:
+        return "wording unchanged, only placeholders filled"
+    if body.partition("\n")[0] != approved.partition("\n")[0]:
+        return ("greeting replaced by the fixed 'in touch again' line (already a connection, no invite sent) "
+                "and the personal line added after it; the rest unchanged")
+    return "personal line added after the greeting (invites go without a note); the rest unchanged"
 
 
 def for_answer(text: str, role: dict, cand: dict) -> dict:
@@ -97,7 +108,8 @@ def render(receipt: dict) -> str:
     lines = [f"Receipt for the {receipt['kind']} message"]
     t = receipt.get("template")
     if t and t.get("approved_by"):
-        lines.append(f"  Template approved by {t['approved_by']} at {t['approved_at'][:16]}; wording unchanged")
+        lines.append(f"  Template approved by {t['approved_by']} at {t['approved_at'][:16]}; "
+                     f"{t.get('wording') or 'wording unchanged'}")
     lines.append("  Where each part came from:")
     for p in receipt["parts"]:
         value = p["value"].replace("\n", " / ")

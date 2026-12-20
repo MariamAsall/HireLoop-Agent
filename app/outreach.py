@@ -9,6 +9,7 @@ import json
 import logging
 from datetime import datetime, timedelta
 
+from . import pool
 from . import templates as tpl
 from .adapters.base import LinkedInAdapter, LinkedInError
 from .clock import add_working_days
@@ -111,29 +112,56 @@ class Agent:
         return any(n and (n.lower() in cur or cand.get("public_id") == n) for n in names)
 
     def source(self, role: dict, report: bool = True) -> list[dict]:
-        """Search, filter, score and pick. New picks get status 'found'. Returns all scored rows for reporting."""
+        """Talent pool first, then LinkedIn search; filter, score and pick. New picks get status 'found'.
+        Returns all scored rows for reporting, each with `source` = pool or search."""
         need = role["target_count"] - self.contacted_count(role["id"]) - len(self.rows(role["id"], "found"))
         p = role["profile"]
-        plan = build_queries(p, self.llm, [role["client_name"], *role["sister_companies"]])
-        seen: dict[str, dict] = {}
-        for q in plan.queries:
-            try:
-                self.guard.check("search", write=False)
-            except Blocked as b:
-                self.note(f"search stopped: {b}")
-                break
-            results = self.li.search_people(q, limit=50)
-            self.guard.record("search", True, q.keywords)
-            for r in results:
-                seen.setdefault(r["public_id"], r)
+        floor = self.cfg["workflow"]["min_score_to_contact"]
+        size = int(self.cfg["llm"].get("score_batch_size", 8))
         blocked = self.blocked_ids(role)
         rescreen = (self.now() - timedelta(days=30)).isoformat()
         screened = {r[0] for r in self.conn.execute(
             "SELECT linkedin_id FROM screened WHERE role_id=? AND screened_at>=?", (role["id"], rescreen))}
-        scored, to_score = [], []
-        for pid, summary in seen.items():
+        scored: list[dict] = []
+
+        # 1. Native's talent pool: no search, and no profile view unless the stored profile is stale.
+        pooled, refreshed = [], 0
+        for full in pool.candidates(self.conn, self.cfg, self.now(), role["id"], blocked):
+            if full.pop("_stale"):
+                try:
+                    self.guard.check("profile_view", write=False)
+                except Blocked:
+                    continue
+                full = self.li.get_profile(full["public_id"])
+                self.guard.record("profile_view", True, full["public_id"])
+                upsert_candidate(self.conn, full, self.now().isoformat())
+                refreshed += 1
+            if self.excluded_company(role, full):
+                scored.append({"public_id": full["public_id"], "name": full["name"], "excluded": True})
+                continue
+            pooled.append(full)
+        scored += self._score(role, pooled, "pool", size)
+        from_pool = sum(1 for s in scored if not s.get("excluded") and s["score"] >= floor)
+
+        # 2. LinkedIn search, only if the pool cannot fill the role.
+        seen: dict[str, dict] = {}
+        if from_pool < need:
+            plan = build_queries(p, self.llm, [role["client_name"], *role["sister_companies"]])
+            for q in plan.queries:
+                try:
+                    self.guard.check("search", write=False)
+                except Blocked as b:
+                    self.note(f"search stopped: {b}")
+                    break
+                results = self.li.search_people(q, limit=50)
+                self.guard.record("search", True, q.keywords)
+                for r in results:
+                    seen.setdefault(r["public_id"], r)
+        done = {s["public_id"] for s in scored}
+        to_score = []
+        for pid in seen:
             row = self.conn.execute("SELECT id FROM candidates WHERE linkedin_id=?", (pid,)).fetchone()
-            if (row and row["id"] in blocked) or pid in screened:
+            if pid in done or (row and row["id"] in blocked) or pid in screened or pool.is_forgotten(self.conn, pid):
                 continue
             try:
                 self.guard.check("profile_view", write=False)
@@ -146,30 +174,43 @@ class Agent:
                 scored.append({"public_id": pid, "name": full["name"], "excluded": True})
                 continue
             to_score.append(full)
-        batch = score_batch(to_score, p, self.llm, int(self.cfg["llm"].get("score_batch_size", 8)))
-        for full, (res, score, unknowns) in zip(to_score, batch):
-            pid = full["public_id"]
-            self.conn.execute("INSERT OR REPLACE INTO screened(role_id, linkedin_id, score, screened_at) VALUES(?,?,?,?)",
-                              (role["id"], pid, score, self.now().isoformat()))
-            scored.append({"public_id": pid, "name": full["name"], "headline": full["headline"],
-                           "company": full["current_company"], "score": score, "unknowns": unknowns,
-                           "reason": res.reason, "hook": res.hook, "profile": full, "result": res})
+        scored += self._score(role, to_score, "search", size)
+
         ranked = sorted([s for s in scored if not s.get("excluded")], key=lambda s: (-s["score"], s["unknowns"]))
-        floor = self.cfg["workflow"]["min_score_to_contact"]
         eligible = [s for s in ranked if s["score"] >= floor and self._claim_from_other_roles(role, s)]
         picked = eligible[:max(0, need)]
         for s in picked:
             cid = upsert_candidate(self.conn, s["profile"])
             self.conn.execute(
-                "INSERT OR IGNORE INTO role_candidates(role_id, candidate_id, score, reason, hook, unknowns, status, found_at) "
-                "VALUES(?,?,?,?,?,?, 'found', ?)",
+                "INSERT OR IGNORE INTO role_candidates(role_id, candidate_id, score, reason, hook, unknowns, status, "
+                "found_at, source) VALUES(?,?,?,?,?,?, 'found', ?, ?)",
                 (role["id"], cid, s["score"], s["reason"], json.dumps(self._hooks(s, role["language"])), s["unknowns"],
-                 self.now().isoformat()))
+                 self.now().isoformat(), s["source"]))
         self.conn.commit()
         if report:
+            n_pool = sum(1 for s in picked if s["source"] == "pool")
+            if pooled:
+                self.note(f"[{role['id']}] talent pool: {len(pooled)} known profiles scored "
+                          f"({refreshed} refreshed), {n_pool} picked" + ("" if seen else ", LinkedIn search skipped"))
             self.note(f"[{role['id']}] sourced {len(seen)} profiles, {len(ranked)} scored, "
                       f"{sum(1 for s in scored if s.get('excluded'))} excluded, picked {len(picked)} (need {need})")
         return ranked
+
+    def _score(self, role: dict, profiles: list[dict], source: str, size: int) -> list[dict]:
+        """Score profiles, remember the screening for this role, and keep every profile in the talent pool."""
+        out = []
+        batch = score_batch(profiles, role["profile"], self.llm, size)
+        for full, (res, score, unknowns) in zip(profiles, batch):
+            pid = full["public_id"]
+            self.conn.execute("INSERT OR REPLACE INTO screened(role_id, linkedin_id, score, screened_at) VALUES(?,?,?,?)",
+                              (role["id"], pid, score, self.now().isoformat()))
+            if source == "search":
+                upsert_candidate(self.conn, full, self.now().isoformat())
+            out.append({"public_id": pid, "name": full["name"], "headline": full["headline"],
+                        "company": full["current_company"], "score": score, "unknowns": unknowns,
+                        "reason": res.reason, "hook": res.hook, "profile": full, "result": res, "source": source})
+        self.conn.commit()
+        return out
 
     def _claim_from_other_roles(self, role: dict, s: dict) -> bool:
         """Assumption 8: a person who fits two roles of the same client goes to the role where they score
@@ -199,6 +240,11 @@ class Agent:
             if sent >= allowance:
                 break
             cand = self.cand(r["candidate_id"])
+            prev = self._existing_connection(r)
+            if prev is not None:     # talent pool: already a connection from an earlier role, no invite needed
+                self.set_status(r["id"], "connected", connected_at=self.now().isoformat(), chat_id=prev["chat_id"])
+                self.note(f"[{role['id']}] {cand['name']} is already a connection - no invite needed")
+                continue
             if self.cfg["linkedin"].get("invite_notes", True):
                 text, probs, receipt = tpl.personalize_with_receipt(
                     "connection", role, cand, json.loads(r["hook"] or "[]"), self.conn, self.cfg, self.llm)
@@ -223,11 +269,18 @@ class Agent:
             sent += 1
         return sent
 
+    def _existing_connection(self, r):
+        """An earlier row (any role, any client) where this person accepted our invitation."""
+        return self.conn.execute(
+            "SELECT chat_id FROM role_candidates WHERE candidate_id=? AND id<>? AND connected_at IS NOT NULL "
+            "ORDER BY connected_at DESC LIMIT 1", (r["candidate_id"], r["id"])).fetchone()
+
     def send_job_messages(self, role: dict) -> None:
         for r in self.rows(role["id"], "connected"):
             cand = self.cand(r["candidate_id"])
             text, probs, receipt = tpl.personalize_with_receipt("job", role, cand, json.loads(r["hook"] or "[]"),
-                                                                self.conn, self.cfg, self.llm)
+                                                                self.conn, self.cfg, self.llm,
+                                                                already_connected=r["invited_at"] is None)
             if not text:
                 self.set_status(r["id"], "connected", needs_human=1, human_note="; ".join(probs[:3]))
                 continue
@@ -278,7 +331,8 @@ class Agent:
         return self.conn.execute(
             "SELECT rc.*, c.linkedin_id, c.name FROM role_candidates rc JOIN candidates c ON c.id=rc.candidate_id "
             "WHERE c.linkedin_id=? AND rc.status NOT IN ('found','skipped','withdrawn') "
-            "ORDER BY rc.invited_at DESC LIMIT 1", (public_id,)).fetchone()
+            f"ORDER BY rc.status IN ({','.join(repr(x) for x in sorted(OPEN_STATES))}) DESC, "
+            "COALESCE(rc.messaged_at, rc.connected_at, rc.invited_at) DESC LIMIT 1", (public_id,)).fetchone()
 
     def handle_events(self) -> None:
         for ev in self.li.poll_events():
@@ -373,6 +427,11 @@ class Agent:
             return self.events
         if not self.guard.in_active_hours():
             return self.events
+        if get_setting(self.conn, "pool_pruned") != self.guard.today():   # retention rule, once a day
+            n = pool.prune(self.conn, self.cfg, self.now())
+            if n:
+                self.note(f"talent pool: deleted {n} profiles past the retention period")
+            set_setting(self.conn, "pool_pruned", self.guard.today())
         roles = [r for r in self.open_roles() if approved(self.conn, r["id"])]
         for r in self.open_roles():
             if r not in roles:
