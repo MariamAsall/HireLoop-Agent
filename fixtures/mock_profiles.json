@@ -1,0 +1,1030 @@
+[
+  {
+    "public_id": "mariam-fathy",
+    "provider_id": "ACoWK1DEGZD8P",
+    "name": "Mariam Fathy",
+    "headline": "Senior Accountant at PepsiCo Egypt | CMA",
+    "location": "Cairo, Egypt",
+    "current_company": "PepsiCo Egypt",
+    "industry": "FMCG",
+    "years_experience": 5,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "SAP S/4HANA",
+      "IFRS",
+      "Month-end close",
+      "Excel"
+    ],
+    "certifications": [
+      "CMA"
+    ],
+    "experience": [
+      {
+        "company": "PepsiCo Egypt",
+        "title": "Senior Accountant",
+        "years": 2
+      },
+      {
+        "company": "EY",
+        "title": "Audit Senior",
+        "years": 3
+      }
+    ],
+    "about": "Close lead for two entities; moved reconciliations into SAP.",
+    "profile_url": "https://www.linkedin.com/in/mariam-fathy",
+    "_mock": {
+      "accepts": true,
+      "reply": "interested",
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "omar-khalil",
+    "provider_id": "ACoCF32ERF3DH",
+    "name": "Omar Khalil",
+    "headline": "Audit Senior at PwC Egypt",
+    "location": "Giza, Egypt",
+    "current_company": "PwC Egypt",
+    "industry": "Professional services",
+    "years_experience": 4,
+    "education": "BCom Accounting, Ain Shams University",
+    "skills": [
+      "IFRS",
+      "External audit",
+      "Excel",
+      "Oracle"
+    ],
+    "certifications": [
+      "CPA (in progress)"
+    ],
+    "experience": [
+      {
+        "company": "PwC Egypt",
+        "title": "Audit Senior",
+        "years": 4
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/omar-khalil",
+    "_mock": {
+      "accepts": true,
+      "reply": "question:Is the role remote or on site?",
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "nour-hassan",
+    "provider_id": "ACoQD1DQCJU2K",
+    "name": "Nour Hassan",
+    "headline": "Senior Accountant | Oracle ERP | IFRS",
+    "location": "Cairo, Egypt",
+    "current_company": "Banque Misr",
+    "industry": "Banking",
+    "years_experience": 6,
+    "education": "BSc Accounting, Helwan University",
+    "skills": [
+      "Oracle ERP",
+      "IFRS",
+      "Reconciliations",
+      "VAT"
+    ],
+    "certifications": [
+      "CMA (in progress)"
+    ],
+    "experience": [
+      {
+        "company": "Banque Misr",
+        "title": "Senior Accountant",
+        "years": 3
+      },
+      {
+        "company": "KPMG Egypt",
+        "title": "Assistant Manager, Audit",
+        "years": 3
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/nour-hassan",
+    "_mock": {
+      "accepts": true,
+      "reply": "cv",
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "youssef-adel",
+    "provider_id": "ACoHVMGNZGEDP",
+    "name": "Youssef Adel",
+    "headline": "Financial Accountant at Edita Food Industries",
+    "location": "Cairo, Egypt",
+    "current_company": "Edita Food Industries",
+    "industry": "FMCG",
+    "years_experience": 5,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "SAP FI",
+      "Month-end close",
+      "Tax"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Edita Food Industries",
+        "title": "Financial Accountant",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/youssef-adel",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "salma-mostafa",
+    "provider_id": "ACo73W55ZVRMR",
+    "name": "Salma Mostafa",
+    "headline": "Senior Auditor at Deloitte Egypt",
+    "location": "New Cairo, Cairo, Egypt",
+    "current_company": "Deloitte Egypt",
+    "industry": "Professional services",
+    "years_experience": 4,
+    "education": "BCom Accounting, AUC",
+    "skills": [
+      "IFRS",
+      "Audit",
+      "Data analytics"
+    ],
+    "certifications": [
+      "CPA"
+    ],
+    "experience": [
+      {
+        "company": "Deloitte Egypt",
+        "title": "Senior Auditor",
+        "years": 4
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/salma-mostafa",
+    "_mock": {
+      "accepts": true,
+      "reply": "not_interested",
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "karim-samir",
+    "provider_id": "ACoFV97X4UEH8",
+    "name": "Karim Samir",
+    "headline": "Senior Accountant at Juhayna",
+    "location": "6th of October, Giza, Egypt",
+    "current_company": "Juhayna Food Industries",
+    "industry": "FMCG",
+    "years_experience": 6,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "SAP",
+      "Costing",
+      "IFRS"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Juhayna Food Industries",
+        "title": "Senior Accountant",
+        "years": 4
+      },
+      {
+        "company": "Mazars",
+        "title": "Auditor",
+        "years": 2
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/karim-samir",
+    "_mock": {
+      "accepts": true,
+      "reply": "interested",
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "hana-ibrahim",
+    "provider_id": "ACo2LXK72CEWX",
+    "name": "Hana Ibrahim",
+    "headline": "Accountant | CMA candidate",
+    "location": "Cairo, Egypt",
+    "current_company": "Commercial International Bank (CIB)",
+    "industry": "Banking",
+    "years_experience": 4,
+    "education": "BCom Accounting, Ain Shams University",
+    "skills": [
+      "Reconciliations",
+      "Excel",
+      "Oracle"
+    ],
+    "certifications": [
+      "CMA (in progress)"
+    ],
+    "experience": [
+      {
+        "company": "CIB",
+        "title": "Accountant",
+        "years": 4
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/hana-ibrahim",
+    "_mock": {
+      "accepts": false,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "ahmed-tarek",
+    "provider_id": "ACoY75EFT6EDV",
+    "name": "Ahmed Tarek",
+    "headline": "Senior Accountant at Unilever Mashreq",
+    "location": "Cairo, Egypt",
+    "current_company": "Unilever Mashreq",
+    "industry": "FMCG",
+    "years_experience": 5,
+    "education": "BCom Accounting, Alexandria University",
+    "skills": [
+      "SAP",
+      "IFRS",
+      "Management accounts"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Unilever Mashreq",
+        "title": "Senior Accountant",
+        "years": 3
+      },
+      {
+        "company": "Grant Thornton",
+        "title": "Auditor",
+        "years": 2
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/ahmed-tarek",
+    "_mock": {
+      "accepts": true,
+      "reply": "question:What is the salary range?",
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "dina-wael",
+    "provider_id": "ACo4U0YB5YLH7",
+    "name": "Dina Wael",
+    "headline": "General Ledger Accountant",
+    "location": "Giza, Egypt",
+    "current_company": "Nestle Egypt",
+    "industry": "FMCG",
+    "years_experience": 4,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "SAP",
+      "General ledger",
+      "Excel"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Nestle Egypt",
+        "title": "GL Accountant",
+        "years": 4
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/dina-wael",
+    "_mock": {
+      "accepts": true,
+      "reply": "interested",
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "mohamed-farouk",
+    "provider_id": "ACoDPUJR117FL",
+    "name": "Mohamed Farouk",
+    "headline": "Senior Accountant",
+    "location": "Cairo, Egypt",
+    "current_company": "Orascom Construction",
+    "industry": "Construction",
+    "years_experience": 5,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "Oracle",
+      "Month-end close"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Orascom Construction",
+        "title": "Senior Accountant",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/mohamed-farouk",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "laila-sherif",
+    "provider_id": "ACo41TJ3T2Y0Q",
+    "name": "Laila Sherif",
+    "headline": "Audit Senior at EY",
+    "location": "Cairo, Egypt",
+    "current_company": "EY",
+    "industry": "Professional services",
+    "years_experience": 3,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "IFRS",
+      "Audit"
+    ],
+    "certifications": [
+      "CPA (in progress)"
+    ],
+    "experience": [
+      {
+        "company": "EY",
+        "title": "Audit Senior",
+        "years": 3
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/laila-sherif",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "tamer-nabil",
+    "provider_id": "ACoKFMKQQA7MS",
+    "name": "Tamer Nabil",
+    "headline": "Chief Accountant at Cairo Poultry",
+    "location": "Cairo, Egypt",
+    "current_company": "Cairo Poultry",
+    "industry": "FMCG",
+    "years_experience": 7,
+    "education": "BCom Accounting, Zagazig University",
+    "skills": [
+      "SAP",
+      "Tax",
+      "IFRS",
+      "Team leadership"
+    ],
+    "certifications": [
+      "CMA"
+    ],
+    "experience": [
+      {
+        "company": "Cairo Poultry",
+        "title": "Chief Accountant",
+        "years": 3
+      },
+      {
+        "company": "KPMG Egypt",
+        "title": "Audit Senior",
+        "years": 4
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/tamer-nabil",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "rana-gamal",
+    "provider_id": "ACoUAK2ZWJ8D5",
+    "name": "Rana Gamal",
+    "headline": "Senior Accountant | IFRS | SAP",
+    "location": "Cairo, Egypt",
+    "current_company": "QNB Alahli",
+    "industry": "Banking",
+    "years_experience": 5,
+    "education": "BSc Accounting, Helwan University",
+    "skills": [
+      "SAP",
+      "IFRS",
+      "Reconciliations"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "QNB Alahli",
+        "title": "Senior Accountant",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/rana-gamal",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "sherif-hamdy",
+    "provider_id": "ACo1111G61DNE",
+    "name": "Sherif Hamdy",
+    "headline": "Accountant",
+    "location": "Cairo, Egypt",
+    "current_company": "Fawry",
+    "industry": "Fintech",
+    "years_experience": null,
+    "education": "Commerce degree, Ain Shams University",
+    "skills": [
+      "Excel",
+      "Accounts payable"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Fawry",
+        "title": "Accountant",
+        "years": null
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/sherif-hamdy",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "aya-mahmoud",
+    "provider_id": "ACoP4LHXDGAKG",
+    "name": "Aya Mahmoud",
+    "headline": "Senior Accountant at Mondelez Egypt",
+    "location": "Cairo, Egypt",
+    "current_company": "Mondelez Egypt",
+    "industry": "FMCG",
+    "years_experience": 6,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "SAP",
+      "IFRS",
+      "Budgeting"
+    ],
+    "certifications": [
+      "CPA (in progress)"
+    ],
+    "experience": [
+      {
+        "company": "Mondelez Egypt",
+        "title": "Senior Accountant",
+        "years": 6
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/aya-mahmoud",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "mostafa-lotfy",
+    "provider_id": "ACoZBEP0KSYZ6",
+    "name": "Mostafa Lotfy",
+    "headline": "Financial Accountant",
+    "location": "Giza, Egypt",
+    "current_company": "Raya Holding",
+    "industry": "Retail",
+    "years_experience": 4,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "Oracle",
+      "Month-end close",
+      "VAT"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Raya Holding",
+        "title": "Financial Accountant",
+        "years": 4
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/mostafa-lotfy",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "ali-sayed",
+    "provider_id": "ACoHH7566VFKG",
+    "name": "Ali Sayed",
+    "headline": "Senior Accountant at Nile Harvest Foods",
+    "location": "Cairo, Egypt",
+    "current_company": "Nile Harvest Foods",
+    "industry": "FMCG",
+    "years_experience": 5,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "SAP"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Nile Harvest Foods",
+        "title": "Senior Accountant",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/ali-sayed",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "heba-fouad",
+    "provider_id": "ACoXS6L9BP9ZK",
+    "name": "Heba Fouad",
+    "headline": "Accountant at Delta Dairy Co",
+    "location": "Cairo, Egypt",
+    "current_company": "Delta Dairy Co",
+    "industry": "FMCG",
+    "years_experience": 5,
+    "education": "BCom Accounting",
+    "skills": [
+      "SAP"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Delta Dairy Co",
+        "title": "Accountant",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/heba-fouad",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "ramy-ezzat",
+    "provider_id": "ACoB9VFS9ZLYQ",
+    "name": "Ramy Ezzat",
+    "headline": "Senior Accountant",
+    "location": "Alexandria, Egypt",
+    "current_company": "Alexandria Mineral Oils",
+    "industry": "Energy",
+    "years_experience": 5,
+    "education": "BCom Accounting, Alexandria University",
+    "skills": [
+      "SAP",
+      "IFRS"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "AMOC",
+        "title": "Senior Accountant",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/ramy-ezzat",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "nada-kamal",
+    "provider_id": "ACo8XQNR1QN97",
+    "name": "Nada Kamal",
+    "headline": "Junior Accountant",
+    "location": "Cairo, Egypt",
+    "current_company": "Vodafone Egypt",
+    "industry": "Telecom",
+    "years_experience": 1,
+    "education": "BCom Accounting",
+    "skills": [
+      "Excel"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Vodafone Egypt",
+        "title": "Junior Accountant",
+        "years": 1
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/nada-kamal",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "waleed-hosny",
+    "provider_id": "ACoYBBT6SNY4Y",
+    "name": "Waleed Hosny",
+    "headline": "Finance Manager",
+    "location": "Cairo, Egypt",
+    "current_company": "Elsewedy Electric",
+    "industry": "Industrial",
+    "years_experience": 14,
+    "education": "BCom Accounting, MBA",
+    "skills": [
+      "SAP",
+      "IFRS",
+      "Leadership"
+    ],
+    "certifications": [
+      "CMA"
+    ],
+    "experience": [
+      {
+        "company": "Elsewedy Electric",
+        "title": "Finance Manager",
+        "years": 14
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/waleed-hosny",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "ingy-ragab",
+    "provider_id": "ACoZFQGQ6NXP6",
+    "name": "Ingy Ragab",
+    "headline": "Senior Accountant",
+    "location": "Dubai, UAE",
+    "current_company": "Emaar",
+    "industry": "Real estate",
+    "years_experience": 5,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "Oracle",
+      "IFRS"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Emaar",
+        "title": "Senior Accountant",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/ingy-ragab",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "bassem-atef",
+    "provider_id": "ACoA6YFH0N6M3",
+    "name": "Bassem Atef",
+    "headline": "Accountant | Engineering background",
+    "location": "Cairo, Egypt",
+    "current_company": "Ezz Steel",
+    "industry": "Industrial",
+    "years_experience": 5,
+    "education": "BSc Mechanical Engineering",
+    "skills": [
+      "Oracle",
+      "Costing"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Ezz Steel",
+        "title": "Cost Accountant",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/bassem-atef",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "yasmin-helmy",
+    "provider_id": "ACoXF151FLLJB",
+    "name": "Yasmin Helmy",
+    "headline": "Senior Accountant",
+    "location": "Cairo, Egypt",
+    "current_company": "Talabat Egypt",
+    "industry": "Tech",
+    "years_experience": 4,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "NetSuite",
+      "Excel"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Talabat Egypt",
+        "title": "Senior Accountant",
+        "years": 4
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/yasmin-helmy",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "farida-osman",
+    "provider_id": "ACoK5K6YKJBAG",
+    "name": "Farida Osman",
+    "headline": "FP&A Analyst at Coca-Cola HBC Egypt",
+    "location": "Cairo, Egypt",
+    "current_company": "Coca-Cola HBC Egypt",
+    "industry": "FMCG",
+    "years_experience": 3,
+    "education": "BCom Finance, AUC",
+    "skills": [
+      "Power BI",
+      "Financial modelling",
+      "Excel",
+      "Budgeting"
+    ],
+    "certifications": [
+      "CFA Level II"
+    ],
+    "experience": [
+      {
+        "company": "Coca-Cola HBC Egypt",
+        "title": "FP&A Analyst",
+        "years": 3
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/farida-osman",
+    "_mock": {
+      "accepts": true,
+      "reply": "interested",
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "hazem-reda",
+    "provider_id": "ACo9J3NPBSPU8",
+    "name": "Hazem Reda",
+    "headline": "Financial Analyst at HSBC Egypt",
+    "location": "Cairo, Egypt",
+    "current_company": "HSBC Egypt",
+    "industry": "Banking",
+    "years_experience": 4,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "Excel",
+      "Forecasting",
+      "Power BI"
+    ],
+    "certifications": [
+      "CFA Level I"
+    ],
+    "experience": [
+      {
+        "company": "HSBC Egypt",
+        "title": "Financial Analyst",
+        "years": 4
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/hazem-reda",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "malak-zaki",
+    "provider_id": "ACoRWS2JDY592",
+    "name": "Malak Zaki",
+    "headline": "Financial Analyst | FMCG",
+    "location": "Giza, Egypt",
+    "current_company": "Procter & Gamble Egypt",
+    "industry": "FMCG",
+    "years_experience": 2,
+    "education": "BCom Finance, Cairo University",
+    "skills": [
+      "Excel",
+      "SAP BW"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "P&G Egypt",
+        "title": "Financial Analyst",
+        "years": 2
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/malak-zaki",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "seif-anwar",
+    "provider_id": "ACo8JK98B4MAK",
+    "name": "Seif Anwar",
+    "headline": "Senior Financial Analyst",
+    "location": "Cairo, Egypt",
+    "current_company": "Banque du Caire",
+    "industry": "Banking",
+    "years_experience": 5,
+    "education": "BSc Finance, GUC",
+    "skills": [
+      "Power BI",
+      "Valuation"
+    ],
+    "certifications": [
+      "CFA Level III"
+    ],
+    "experience": [
+      {
+        "company": "Banque du Caire",
+        "title": "Senior Financial Analyst",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/seif-anwar",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "reem-nagy",
+    "provider_id": "ACoMK6HDW996G",
+    "name": "Reem Nagy",
+    "headline": "Business Analyst, Finance",
+    "location": "Cairo, Egypt",
+    "current_company": "Valeo Egypt",
+    "industry": "Automotive",
+    "years_experience": 3,
+    "education": "BCom Accounting",
+    "skills": [
+      "Excel",
+      "SQL"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Valeo Egypt",
+        "title": "Business Analyst",
+        "years": 3
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/reem-nagy",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  },
+  {
+    "public_id": "test-profileone",
+    "provider_id": "ACoDRNTCG84BE",
+    "name": "Test ProfileOne",
+    "headline": "Senior Accountant (test profile)",
+    "location": "Cairo, Egypt",
+    "current_company": "EY",
+    "industry": "Professional services",
+    "years_experience": 5,
+    "education": "BCom Accounting, Cairo University",
+    "skills": [
+      "SAP",
+      "IFRS"
+    ],
+    "certifications": [
+      "CMA (in progress)"
+    ],
+    "experience": [
+      {
+        "company": "EY",
+        "title": "Audit Senior",
+        "years": 5
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/test-profileone",
+    "_mock": {
+      "accepts": true,
+      "reply": "question:What are the working hours?",
+      "reply_delay_hours": 4
+    }
+  },
+  {
+    "public_id": "test-profiletwo",
+    "provider_id": "ACo4W88NT4868",
+    "name": "Test ProfileTwo",
+    "headline": "Accountant (test profile)",
+    "location": "Giza, Egypt",
+    "current_company": "Nestle Egypt",
+    "industry": "FMCG",
+    "years_experience": 4,
+    "education": "BCom Accounting",
+    "skills": [
+      "SAP"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Nestle Egypt",
+        "title": "Accountant",
+        "years": 4
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/test-profiletwo",
+    "_mock": {
+      "accepts": true,
+      "reply": "cv",
+      "reply_delay_hours": 6
+    }
+  },
+  {
+    "public_id": "test-profilethree",
+    "provider_id": "ACoR9SN4J2H14",
+    "name": "Test ProfileThree",
+    "headline": "Senior Accountant (test profile)",
+    "location": "Cairo, Egypt",
+    "current_company": "Banque Misr",
+    "industry": "Banking",
+    "years_experience": 6,
+    "education": "BCom Accounting",
+    "skills": [
+      "Oracle ERP",
+      "IFRS"
+    ],
+    "certifications": [],
+    "experience": [
+      {
+        "company": "Banque Misr",
+        "title": "Senior Accountant",
+        "years": 6
+      }
+    ],
+    "about": "",
+    "profile_url": "https://www.linkedin.com/in/test-profilethree",
+    "_mock": {
+      "accepts": true,
+      "reply": null,
+      "reply_delay_hours": 20
+    }
+  }
+]

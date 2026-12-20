@@ -36,6 +36,8 @@ safety:
   kill_switch: false
   auto_pause_min_invites: 20
   auto_pause_acceptance_below: 0.20
+  slow_down_acceptance_below: 0.35   # adaptive safety: halve caps under this
+  slow_down_factor: 0.5
 
 llm:
   enabled: auto            # auto = use AI if the key is in .env, else offline rules
