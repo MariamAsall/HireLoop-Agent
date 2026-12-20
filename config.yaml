@@ -3,6 +3,7 @@ linkedin:
   dry_run: true            # log actions, never send
   allowlist_mode: true     # only message consenting test profiles
   note_char_limit: 200
+  invite_notes: true       # false = free account: invite without a note, personal line moves to the job message
   account_id: test-sender
   sender_name: Yara
   account_started: 2026-12-01
