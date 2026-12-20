@@ -42,9 +42,12 @@ class Agent:
         self.conn.execute(f"UPDATE role_candidates SET {sets} WHERE id=?", (*cols.values(), rc_id))
         self.conn.commit()
 
-    def log_msg(self, rc_id: int, direction: str, kind: str, text: str, classification: str | None = None) -> None:
-        self.conn.execute("INSERT INTO messages(role_candidate_id, direction, kind, text, classification, sent_at) "
-                          "VALUES(?,?,?,?,?,?)", (rc_id, direction, kind, text, classification, self.now().isoformat()))
+    def log_msg(self, rc_id: int, direction: str, kind: str, text: str, classification: str | None = None,
+                receipt: dict | None = None) -> None:
+        self.conn.execute("INSERT INTO messages(role_candidate_id, direction, kind, text, classification, sources_json,"
+                          " sent_at) VALUES(?,?,?,?,?,?,?)",
+                          (rc_id, direction, kind, text, classification,
+                           json.dumps(receipt, ensure_ascii=False) if receipt else None, self.now().isoformat()))
         self.conn.commit()
 
     def open_roles(self) -> list[dict]:
@@ -197,10 +200,10 @@ class Agent:
                 break
             cand = self.cand(r["candidate_id"])
             if self.cfg["linkedin"].get("invite_notes", True):
-                text, probs = tpl.personalize("connection", role, cand, json.loads(r["hook"] or "[]"), self.conn,
-                                              self.cfg, self.llm)
+                text, probs, receipt = tpl.personalize_with_receipt(
+                    "connection", role, cand, json.loads(r["hook"] or "[]"), self.conn, self.cfg, self.llm)
             else:   # assumption 3 fallback: free account, invite without a note; the job message is personalised
-                text, probs = "", []
+                text, probs, receipt = "", [], None
             if text is None:
                 self.set_status(r["id"], "found", needs_human=1, human_note="note failed checks: " + "; ".join(probs[:3]))
                 continue
@@ -213,7 +216,8 @@ class Agent:
                                 closed_at=self.now().isoformat())
                 continue
             self.set_status(r["id"], "invited", invited_at=self.now().isoformat(), invitation_id=res)
-            self.log_msg(r["id"], "out", "connection", text)
+            if text:
+                self.log_msg(r["id"], "out", "connection", text, receipt=receipt)
             self.note(f"[{role['id']}] invited {cand['name']} ({r['score']}) - "
                       + (f"{len(text)} chars" if text else "no note"))
             sent += 1
@@ -222,7 +226,8 @@ class Agent:
     def send_job_messages(self, role: dict) -> None:
         for r in self.rows(role["id"], "connected"):
             cand = self.cand(r["candidate_id"])
-            text, probs = tpl.personalize("job", role, cand, json.loads(r["hook"] or "[]"), self.conn, self.cfg, self.llm)
+            text, probs, receipt = tpl.personalize_with_receipt("job", role, cand, json.loads(r["hook"] or "[]"),
+                                                                self.conn, self.cfg, self.llm)
             if not text:
                 self.set_status(r["id"], "connected", needs_human=1, human_note="; ".join(probs[:3]))
                 continue
@@ -232,7 +237,7 @@ class Agent:
                 return
             if res:
                 self.set_status(r["id"], "messaged", messaged_at=self.now().isoformat(), chat_id=res)
-                self.log_msg(r["id"], "out", "job", text)
+                self.log_msg(r["id"], "out", "job", text, receipt=receipt)
                 self.note(f"[{role['id']}] sent job message to {cand['name']}")
 
     def follow_ups(self, role: dict) -> None:
@@ -241,7 +246,8 @@ class Agent:
             if self.now() < add_working_days(datetime.fromisoformat(r["messaged_at"]), wf["follow_up_after_days"], days):
                 continue
             cand = self.cand(r["candidate_id"])
-            text, _ = tpl.personalize("follow_up", role, cand, json.loads(r["hook"] or "[]"), self.conn, self.cfg, self.llm)
+            text, _, receipt = tpl.personalize_with_receipt("follow_up", role, cand, json.loads(r["hook"] or "[]"),
+                                                            self.conn, self.cfg, self.llm)
             if not text:
                 continue
             res = self._write("message", cand["public_id"], lambda: self.li.send_message(cand, text, r["chat_id"]))
@@ -249,7 +255,7 @@ class Agent:
                 return
             if res:
                 self.set_status(r["id"], "followed_up", followed_up_at=self.now().isoformat())
-                self.log_msg(r["id"], "out", "follow_up", text)
+                self.log_msg(r["id"], "out", "follow_up", text, receipt=receipt)
                 self.note(f"[{role['id']}] followed up with {cand['name']}")
         for r in self.rows(role["id"], "followed_up"):
             if self.now() >= add_working_days(datetime.fromisoformat(r["followed_up_at"]),
@@ -335,7 +341,8 @@ class Agent:
                 return
             if res:
                 self.set_status(r["id"], r["status"], pending_reply=None)
-                self.log_msg(r["id"], "out", "answer", text)
+                from .receipts import for_answer
+                self.log_msg(r["id"], "out", "answer", text, receipt=for_answer(text, role, cand))
                 self.note(f"answered {r['name']}: {text[:80]}...")
 
     # ---------- the loop ----------

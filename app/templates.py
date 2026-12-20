@@ -232,14 +232,23 @@ def hook_problems(hook: str, cand: dict) -> list[str]:
 
 
 def personalize(kind: str, role: dict, cand: dict, hooks: list[str], conn, cfg: dict, llm: LLM) -> tuple[str | None, list[str]]:
-    """Fill the approved template for one candidate. Returns (text, problems).
+    """Fill the approved template for one candidate. Returns (text, problems)."""
+    text, probs, _ = personalize_with_receipt(kind, role, cand, hooks, conn, cfg, llm)
+    return text, probs
+
+
+def personalize_with_receipt(kind: str, role: dict, cand: dict, hooks: list[str], conn, cfg: dict,
+                             llm: LLM) -> tuple[str | None, list[str], dict | None]:
+    """Fill the approved template for one candidate. Returns (text, problems, receipt).
 
     The approved wording never changes: the AI may only write the personal line that goes into the {hook}
     slot. Code then fills every other placeholder and checks the result. If the AI's line fails a check, the
-    rule-built lines are tried, longest first."""
-    body = with_hook_line(load_templates(conn, role["id"])[kind]["body"], kind, role, cfg)
+    rule-built lines are tried, longest first. The receipt records where every part came from."""
+    from . import receipts
+    template = load_templates(conn, role["id"])[kind]
+    body = with_hook_line(template["body"], kind, role, cfg)
     tried: list[str] = []
-    candidates = list(hooks or [""])
+    candidates = [(h, "rules (built from profile fields)") for h in (hooks or [""])]
     if llm.enabled and hooks and "{hook}" in body:
         from pydantic import BaseModel
 
@@ -255,11 +264,16 @@ def personalize(kind: str, role: dict, cand: dict, hooks: list[str], conn, cfg: 
             if probs:
                 tried += [f"ai line: {p}" for p in probs]
             else:
-                candidates.insert(0, out.hook.strip().rstrip("."))
-    for h in dict.fromkeys(candidates):
-        text = fill(body, variables(role, cand, h, cfg))
+                candidates.insert(0, (out.hook.strip().rstrip("."), "AI (checked against the profile)"))
+    seen = set()
+    for h, by in candidates:
+        if h in seen:
+            continue
+        seen.add(h)
+        vars_ = variables(role, cand, h, cfg)
+        text = fill(body, vars_)
         probs = message_problems(text, kind, role, cand, cfg)
         if not probs:
-            return text, []
+            return text, [], receipts.build(kind, body, text, vars_, role, cand, cfg, by, template)
         tried += probs
-    return None, tried
+    return None, tried, None
