@@ -7,4 +7,7 @@ def make_adapter(cfg: dict, conn, clock):
     if kind == "mock":
         from .mock import MockLinkedIn
         return MockLinkedIn(cfg["storage"]["mock_state_path"], clock)
+    if kind == "unipile":
+        from .unipile import UnipileLinkedIn
+        return UnipileLinkedIn(cfg, conn, clock)
     raise ValueError(f"unknown adapter {kind}")
