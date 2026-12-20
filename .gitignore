@@ -3,4 +3,8 @@
 data/
 *.db
 __pycache__/
+.pytest_cache/
+# live-test files with real people or keys: never committed
+allowlist.yaml
 config.local.yaml
+*.csv
