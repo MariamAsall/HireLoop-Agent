@@ -35,8 +35,27 @@ def load_allowlist() -> set[str]:
         return set()
     return {x["public_id"] for x in (yaml.safe_load(p.read_text()) or {}).get("profiles", [])}
 
+def read_jd_file(path) -> str:
+    """The JD can come as a PDF or a text file. PDFs are read page by page with pypdf."""
+    path = Path(path)
+    if path.suffix.lower() == ".pdf":
+        from pypdf import PdfReader
+        text = "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
+    else:
+        text = path.read_text()
+    if not text.strip():
+        raise ValueError(f"No text found in {path}. A scanned PDF needs OCR first; paste the JD as text instead.")
+    return text
+
+
 def load_role_file(path) -> dict:
-    return yaml.safe_load(Path(path).read_text())
+    """One YAML file per role (the intake form). The JD is either inline (`jd:`) or a file (`jd_file:`)."""
+    path = Path(path)
+    role = yaml.safe_load(path.read_text())
+    if role.get("jd_file") and not role.get("jd"):
+        jd_path = Path(role["jd_file"])
+        role["jd"] = read_jd_file(jd_path if jd_path.is_absolute() else path.parent / jd_path)
+    return role
 
 def llm_enabled(cfg: dict) -> bool:
     mode = str(cfg["llm"]["enabled"]).lower()
