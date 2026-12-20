@@ -1,0 +1,55 @@
+# Test role 3 (a second fictional client), used to show the talent pool: open it after the first two have run.
+id: pharos-senior-accountant
+client:
+  name: Pharos Pharma               # fictional client
+  sister_companies: [Pharos Medical Supplies]
+title: Senior Accountant
+status: open                         # open | on_hold | filled
+target_count: 10
+apply_method: email                  # link | email | linkedin_cv
+apply_value: careers@native.example
+client_visible: false                # false = "a leading pharmaceutical company"
+language: en                         # en | ar
+must_haves:
+  - 4 to 6 years of accounting experience
+  - Accounting or commerce degree
+  - Based in Cairo or Giza
+nice_to_haves:
+  - Big 4 experience
+  - CMA or CPA (or in progress)
+  - SAP or Oracle ERP
+  - IFRS reporting
+target_companies_or_industries: [Big 4 firms, pharma, FMCG]
+exclusions: []                       # extra companies or LinkedIn ids not to approach
+jd: |
+  Senior Accountant - Cairo (New Cairo office), full time, on site, Sunday to Thursday, 9:00 to 17:00.
+
+  Our client, a leading pharmaceutical manufacturer in Egypt, is hiring a Senior Accountant to join its
+  finance team of 12 and report to the Financial Controller.
+
+  Responsibilities
+  - Own the monthly close for two legal entities, including accruals, prepayments and reconciliations.
+  - Prepare monthly management accounts and IFRS financial statements.
+  - Review AP and AR entries and supervise two junior accountants.
+  - Prepare VAT and withholding tax returns and support the external audit.
+  - Improve close processes in SAP S/4HANA.
+
+  Requirements
+  - 4 to 6 years of accounting experience, ideally part in audit, pharma or FMCG.
+  - Bachelor's degree in accounting or commerce.
+  - Based in Cairo or Giza.
+  - Strong Excel; SAP or Oracle experience preferred.
+  - CMA or CPA (completed or in progress) is a plus.
+  - Good English, written and spoken.
+
+  Benefits
+  - Private medical insurance, social insurance, transportation allowance.
+# Arabic wording of the same facts, written by the team, so Arabic messages never translate facts on the fly.
+translations:
+  ar:
+    role_title: محاسب أول
+    company_description: شركة رائدة في تصنيع الأدوية في مصر
+    city: القاهرة
+    location: القاهرة (مكتب القاهرة الجديدة)، من المكتب، دوام كامل
+    working_hours: من الأحد للخميس، من 9:00 لـ 17:00
+    main_work: إقفال الحسابات الشهري لكيانين قانونيين وإعداد القوائم المالية وفق IFRS
