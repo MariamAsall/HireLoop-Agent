@@ -14,4 +14,12 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "pyyaml>=6.0.5",
 ]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
 
