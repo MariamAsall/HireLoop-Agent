@@ -4,12 +4,14 @@ Shows per-role metrics (invites, acceptance rate, reply rate, applications), eve
 status, what needs a human, and the three controls the team has: approve templates, role status, kill switch.
 """
 import json
+from datetime import datetime
 
 import pandas as pd
 import streamlit as st
 
+from app import pool
 from app import templates as tpl
-from app.clock import Clock
+from app.clock import CAIRO, Clock
 from app.config import load_config
 from app.db import connect, get_setting, set_setting
 from app.intake import load_role
@@ -47,16 +49,21 @@ metrics = []
 for r in roles:
     q = lambda sql: conn.execute(sql, (r["id"],)).fetchone()[0]  # noqa: E731
     inv = q("SELECT COUNT(*) FROM role_candidates WHERE role_id=? AND invited_at IS NOT NULL")
-    acc = q("SELECT COUNT(*) FROM role_candidates WHERE role_id=? AND connected_at IS NOT NULL")
+    acc = q("SELECT COUNT(*) FROM role_candidates WHERE role_id=? AND invited_at IS NOT NULL AND connected_at IS NOT NULL")
+    pooled = q("SELECT COUNT(*) FROM role_candidates WHERE role_id=? AND source='pool'")
     msg = q("SELECT COUNT(*) FROM role_candidates WHERE role_id=? AND messaged_at IS NOT NULL")
     rep = q("SELECT COUNT(*) FROM role_candidates WHERE role_id=? AND replied_at IS NOT NULL")
     app = q("SELECT COUNT(*) FROM role_candidates WHERE role_id=? AND status='applied'")
     metrics.append({"role": r["id"], "title": r["title"], "status": r["status"], "target": r["target_count"],
                     "invites sent": inv, "acceptance rate": f"{acc / inv:.0%}" if inv else "-",
-                    "reply rate": f"{rep / msg:.0%}" if msg else "-", "applications": app})
+                    "reply rate": f"{rep / msg:.0%}" if msg else "-", "applications": app, "from talent pool": pooled})
 with c1:
     st.subheader("Per role")
     st.dataframe(pd.DataFrame(metrics), hide_index=True, width='stretch')
+    ps = pool.stats(conn, cfg, datetime.now(CAIRO))
+    st.caption(f"Talent pool: {ps['in_pool']} screened profiles kept ({ps['fresh']} read in the last 30 days), "
+               f"{ps['picked_from_pool']} picks came from the pool, {ps['forgotten']} people forgotten on request. "
+               f"Profiles are deleted {ps['retention_days']} days after they were last read.")
 
 st.subheader("Needs a human")
 flags = pd.read_sql_query(
@@ -119,7 +126,7 @@ for tab, r in zip(tabs, roles):
                         rec = json.loads(m["sources_json"])
                         t = rec.get("template") or {}
                         if t.get("approved_by"):
-                            st.caption(f"Template approved by {t['approved_by']} at {t['approved_at'][:16]}; wording unchanged.")
+                            st.caption(f"Template approved by {t['approved_by']} at {t['approved_at'][:16]}; {t.get('wording') or 'wording unchanged'}.")
                         st.dataframe(pd.DataFrame(rec["parts"]), hide_index=True, width='stretch')
                         for c in rec["checks"]:
                             st.markdown(f"✅ **{c['check']}**: {c['result']}")

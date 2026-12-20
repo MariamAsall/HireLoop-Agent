@@ -109,10 +109,11 @@ def write_ranked(role, ranked, path: Path, initials: bool, floor: int = 60) -> N
              f"{len(ranked)} profiles scored. Must-haves are worth 60 points (unknown counts half), nice-to-haves 30, "
              f"a target company or industry 10, and a failed must-have caps the score at 40. "
              f"Only candidates scoring {floor} or more are contacted, best first, up to the role's target.", "",
-             "| # | Candidate | Headline | Score | Contact? | Reason |", "|---|---|---|---|---|---|"]
+             "| # | Candidate | Headline | Score | Contact? | From | Reason |", "|---|---|---|---|---|---|---|"]
     for i, s in enumerate(ranked, 1):
         lines.append(f"| {i} | {nm(s['name'])} | {cell(s['headline'])} | {s['score']} | "
-                     f"{'yes' if s['score'] >= floor else 'no'} | {cell(s['reason'])} |")
+                     f"{'yes' if s['score'] >= floor else 'no'} | {'talent pool' if s.get('source') == 'pool' else 'LinkedIn'} | "
+                     f"{cell(s['reason'])} |")
     path.write_text("\n".join(lines) + "\n")
 
 
@@ -259,6 +260,26 @@ def cmd_mark_applied(args):
     print(f"{row['name']} marked applied for {args.role_id}.")
 
 
+def cmd_pool(args):
+    """Native's talent pool: how many screened profiles are kept, and optional clean-up."""
+    from . import pool
+    cfg, conn, clock, *_ = context(args)
+    if args.prune:
+        print(f"Deleted {pool.prune(conn, cfg, clock.now())} profiles older than the retention period.")
+    for k, v in pool.stats(conn, cfg, clock.now()).items():
+        print(f"{k.replace('_', ' '):<18} {v}")
+
+
+def cmd_forget(args):
+    """Right to be forgotten: delete a person everywhere and never add them again."""
+    from . import pool
+    _, conn, clock, *_ = context(args)
+    name = pool.forget(conn, args.person, clock.now())
+    print(f"{name} deleted and blocked for good." if name else
+          f"No stored profile for '{args.person}'." + ("" if " " in args.person.strip() else
+                                                     " The LinkedIn id is blocked anyway."))
+
+
 def cmd_reset(args):
     cfg = load_config(args.config)
     d = Path(cfg["storage"]["db_path"]).parent
@@ -305,6 +326,10 @@ def main(argv=None):
     s = sub.add_parser("mark-applied", help="mark someone applied (CV received by email)")
     s.add_argument("role_id"); s.add_argument("person", help="LinkedIn id or full name"); s.add_argument("--note")
     s.set_defaults(fn=cmd_mark_applied)
+    s = sub.add_parser("pool", help="talent pool size and retention; --prune deletes expired profiles")
+    s.add_argument("--prune", action="store_true"); s.set_defaults(fn=cmd_pool)
+    s = sub.add_parser("forget", help="delete a person everywhere and never contact them again")
+    s.add_argument("person", help="LinkedIn id or full name"); s.set_defaults(fn=cmd_forget)
     s = sub.add_parser("reset", help="delete all local data"); s.set_defaults(fn=cmd_reset)
     args = ap.parse_args(argv)
     args.fn(args)
