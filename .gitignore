@@ -3,3 +3,4 @@
 data/
 *.db
 __pycache__/
+config.local.yaml
