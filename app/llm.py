@@ -93,11 +93,11 @@ class LLM:
                 resp = client.models.generate_content(model=model, contents=user, config=conf)
                 break
             except errors.APIError as e:
-                # 429 = rate limit: wait as long as Google asks, then retry once.
-                if getattr(e, "code", None) == 429 and attempt == 0:
+                # 429 = rate limit, 503 = model busy: wait, then retry once.
+                if getattr(e, "code", None) in (429, 503) and attempt == 0:
                     m = re.search(r"retry in ([\d.]+)s|retryDelay['\"]?:\s*['\"]?(\d+)", str(e))
-                    delay = float(next(g for g in m.groups() if g)) if m else 30.0
-                    log.warning("Gemini rate limit, waiting %.0fs", delay)
+                    delay = float(next(g for g in m.groups() if g)) if m else (30.0 if e.code == 429 else 10.0)
+                    log.warning("Gemini busy (%s), waiting %.0fs and retrying", e.code, delay)
                     time.sleep(min(delay + 1, 70))
                     continue
                 raise

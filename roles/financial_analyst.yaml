@@ -19,17 +19,4 @@ nice_to_haves:
   - FMCG experience
 target_companies_or_industries: [FMCG, banks, Big 4 firms]
 exclusions: []
-jd: |
-  Financial Analyst - Cairo (New Cairo office), full time, hybrid (3 days on site), Sunday to Thursday.
-
-  Our client, a leading FMCG manufacturer in Egypt, is hiring a Financial Analyst to support
-  budgeting, forecasting and monthly performance reporting for the commercial team.
-
-  Requirements
-  - 2 to 5 years in FP&A or financial analysis.
-  - Degree in finance, accounting or commerce.
-  - Based in Cairo or Giza.
-  - Advanced Excel; Power BI is a plus. CFA progress is a plus.
-
-  Benefits
-  - Private medical insurance, social insurance.
+jd_file: jd/financial_analyst_jd.txt   # the JD can also be a PDF: jd/financial_analyst_jd.pdf
