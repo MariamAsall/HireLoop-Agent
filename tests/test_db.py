@@ -17,3 +17,15 @@ def test_settings_round_trip(tmp_path):
     conn = connect(str(tmp_path / "t.db"))
     set_setting(conn, "kill_switch", True)
     assert get_setting(conn, "kill_switch") is True
+
+def test_old_database_gets_the_talent_pool_columns(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE candidates (id INTEGER PRIMARY KEY, linkedin_id TEXT UNIQUE NOT NULL, provider_id TEXT, "
+                "name TEXT, headline TEXT, location TEXT, current_company TEXT, industry TEXT, years_experience INTEGER, "
+                "education TEXT, skills TEXT, certifications TEXT, experience TEXT, profile_url TEXT)")
+    old.commit(); old.close()
+    conn = connect(str(path))
+    assert "last_seen_at" in {r[1] for r in conn.execute("PRAGMA table_info(candidates)")}
+    assert "source" in {r[1] for r in conn.execute("PRAGMA table_info(role_candidates)")}

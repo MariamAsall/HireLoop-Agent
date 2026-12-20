@@ -1,6 +1,6 @@
 """SQLite store. One row per person per role carries that person's single status."""
 from __future__ import annotations
-import json, sqlite3
+import hashlib, json, sqlite3
 from pathlib import Path
 
 SCHEMA = """
@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS candidates (
   provider_id TEXT,
   name TEXT, headline TEXT, location TEXT, current_company TEXT, industry TEXT,
   years_experience INTEGER, education TEXT, skills TEXT, certifications TEXT,
-  experience TEXT, profile_url TEXT
+  experience TEXT, profile_url TEXT,
+  last_seen_at TEXT                     -- last time the profile was read from LinkedIn (talent pool freshness)
 );
 CREATE TABLE IF NOT EXISTS role_candidates (
   id INTEGER PRIMARY KEY,
@@ -55,6 +56,7 @@ CREATE TABLE IF NOT EXISTS role_candidates (
   chat_id TEXT, invitation_id TEXT, cv_ref TEXT,
   needs_human INTEGER DEFAULT 0, human_note TEXT,
   pending_reply TEXT,
+  source TEXT DEFAULT 'search',         -- search = found on LinkedIn now, pool = Native's own talent pool
   UNIQUE (role_id, candidate_id)
 );
 CREATE TABLE IF NOT EXISTS messages (
@@ -81,6 +83,9 @@ CREATE TABLE IF NOT EXISTS screened (
   role_id TEXT NOT NULL, linkedin_id TEXT NOT NULL, score INTEGER, screened_at TEXT NOT NULL,
   PRIMARY KEY (role_id, linkedin_id)
 );
+CREATE TABLE IF NOT EXISTS do_not_contact (
+  id_hash TEXT PRIMARY KEY, added_at TEXT NOT NULL, reason TEXT
+);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 CREATE INDEX IF NOT EXISTS idx_action_day ON action_log(account_id, action, day);
 CREATE INDEX IF NOT EXISTS idx_rc_status ON role_candidates(role_id, status);
@@ -96,7 +101,23 @@ def connect(db_path: str) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+def _migrate(conn) -> None:
+    """Add columns that newer features need to a database made by an older version."""
+    for table, col, decl in [("candidates", "last_seen_at", "TEXT"),
+                             ("role_candidates", "source", "TEXT DEFAULT 'search'")]:
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if col not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+    conn.commit()
+
+
+def id_hash(linkedin_id: str) -> str:
+    """People who asked to be forgotten are kept only as this one-way hash, so they are never added again."""
+    return hashlib.sha256(linkedin_id.strip().lower().encode()).hexdigest()
 
 def get_setting(conn, key: str, default=None):
     row = conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
@@ -107,23 +128,25 @@ def set_setting(conn, key: str, value) -> None:
                  (key, json.dumps(value)))
     conn.commit()
 
-def upsert_candidate(conn, p: dict) -> int:
+def upsert_candidate(conn, p: dict, seen_at: str | None = None) -> int:
+    """Insert or update a profile. `seen_at` is set when the data was just read from LinkedIn."""
     conn.execute(
         """INSERT INTO candidates(linkedin_id, provider_id, name, headline, location, current_company, industry,
-             years_experience, education, skills, certifications, experience, profile_url)
+             years_experience, education, skills, certifications, experience, profile_url, last_seen_at)
            VALUES(:public_id,:provider_id,:name,:headline,:location,:current_company,:industry,
-             :years_experience,:education,:skills,:certifications,:experience,:profile_url)
+             :years_experience,:education,:skills,:certifications,:experience,:profile_url,:seen_at)
            ON CONFLICT(linkedin_id) DO UPDATE SET provider_id=excluded.provider_id, name=excluded.name,
              headline=excluded.headline, location=excluded.location, current_company=excluded.current_company,
              industry=excluded.industry, years_experience=excluded.years_experience, education=excluded.education,
              skills=excluded.skills, certifications=excluded.certifications, experience=excluded.experience,
-             profile_url=excluded.profile_url""",
+             profile_url=excluded.profile_url,
+             last_seen_at=COALESCE(excluded.last_seen_at, candidates.last_seen_at)""",
         {"public_id": p["public_id"], "provider_id": p.get("provider_id"), "name": p.get("name"),
          "headline": p.get("headline"), "location": p.get("location"),
          "current_company": p.get("current_company"), "industry": p.get("industry"),
          "years_experience": p.get("years_experience"), "education": p.get("education"),
          "skills": json.dumps(p.get("skills") or []), "certifications": json.dumps(p.get("certifications") or []),
-         "experience": json.dumps(p.get("experience") or []), "profile_url": p.get("profile_url")})
+         "experience": json.dumps(p.get("experience") or []), "profile_url": p.get("profile_url"), "seen_at": seen_at})
     return conn.execute("SELECT id FROM candidates WHERE linkedin_id=?", (p["public_id"],)).fetchone()["id"]
 
 def candidate_dict(row) -> dict:
