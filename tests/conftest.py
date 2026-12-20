@@ -1,7 +1,10 @@
+import os
 from datetime import datetime
 from pathlib import Path
 
 import pytest
+
+os.environ["RECRUITER_IGNORE_LOCAL_CONFIG"] = "1"   # tests never read config.local.yaml
 
 
 from app import templates as tpl  # noqa: E402

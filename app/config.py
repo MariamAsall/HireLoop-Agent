@@ -20,7 +20,8 @@ def load_config(path=None, overrides: dict | None = None) -> dict[str, Any]:
     path = Path(path) if path else ROOT / "config.yaml"
     cfg = yaml.safe_load(path.read_text())
     local = path.with_name("config.local.yaml")
-    if local.exists():
+    # Tests set RECRUITER_IGNORE_LOCAL_CONFIG so a developer's live settings never leak into them.
+    if local.exists() and not os.environ.get("RECRUITER_IGNORE_LOCAL_CONFIG"):
         cfg = _merge(cfg, yaml.safe_load(local.read_text()) or {})
     if overrides:
         cfg = _merge(cfg, overrides)
