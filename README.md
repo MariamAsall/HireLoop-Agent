@@ -1,0 +1,159 @@
+# Native AI recruiter agent
+
+A working prototype of an AI recruiter for Native. A team member gives it a role (the JD, must-haves,
+nice-to-haves, exclusions, a target number and an application method). From then on it runs the
+outreach loop on LinkedIn every working day: intake, one-time template approval, search, score and rank,
+connection request, job message, follow-up, reply handling and tracking. The only human step is approving
+the three message templates once per role.
+
+It runs fully offline against a mock LinkedIn of 32 fictional profiles, so the whole flow can be shown
+without touching real people. When you're ready, it can switch to a real test account through Unipile.
+
+| Document | What it covers |
+|---|---|
+| [docs/solution_design.md](docs/solution_design.md) | Architecture, tools and models, each workflow step, LinkedIn safety, assumptions |
+| [docs/prompts_and_templates.md](docs/prompts_and_templates.md) | Every system prompt, the scoring logic, and the 3 templates for each of the 3 methods (EN and AR) |
+| [docs/sample_output.md](docs/sample_output.md) | A ranked list of 23 candidates for the test role, with score and reason |
+| [docs/cost_estimate.md](docs/cost_estimate.md) | AI and tool cost per role for 50 candidates |
+| [docs/demo_script.md](docs/demo_script.md) | The live demo, step by step |
+| [docs/assumptions.md](docs/assumptions.md) | The 8 assumptions behind the design |
+
+## Setup
+
+You need Python 3.12 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/MariamAsall/recruiter-agent.git
+cd recruiter-agent
+uv sync
+cp .env.example .env        # then paste your Gemini key into .env (optional)
+uv run pytest -q            # all tests should pass
+```
+
+**AI.** The agent uses Google Gemini on the free tier. Get a key at https://aistudio.google.com/apikey and put
+it in `.env` as `GEMINI_API_KEY`. With no key, or with `--offline`, every AI step falls back to plain rules
+and the agent still works. A failed or slow AI call never stops the loop.
+
+## Run the demo (offline, about 1 minute)
+
+```bash
+uv run python -m app.cli reset
+uv run python -m app.cli --offline simulate --fresh --days 12     # two roles for one client, 12 days on a fake clock
+uv run python -m app.cli status
+uv run python -m app.cli receipt nile-senior-accountant "Mariam Fathy"
+uv run streamlit run dashboard.py                                 # the team dashboard
+```
+
+To show the talent pool, open a role for a second client four weeks later:
+
+```bash
+uv run python -m app.cli --offline intake roles/pharos_senior_accountant.yaml
+uv run python -m app.cli --offline approve pharos-senior-accountant --yes --by Mariam
+uv run python -m app.cli --offline simulate --days 10 --start 2027-01-17T09:00
+uv run python -m app.cli pool
+```
+
+## Use it for a new role
+
+1. Copy `roles/senior_accountant.yaml` and fill in the form: JD (inline, or `jd_file:` pointing to a PDF
+   or text file), must-haves, nice-to-haves, target companies, exclusions, `target_count`, `apply_method`
+   (`link`, `email` or `linkedin_cv`) with its `apply_value`, `client_visible`, `language` (`en` or `ar`)
+   and `status`.
+2. `uv run python -m app.cli intake roles/your_role.yaml` builds the search profile and drafts the templates.
+3. `uv run python -m app.cli templates <role_id>` shows them rendered for every application method.
+4. `uv run python -m app.cli approve <role_id> --by "Your name"` is the one human step. Use
+   `--edit job=my_job.txt` to replace a template first.
+5. `uv run python -m app.cli schedule` runs the agent every hour within working hours. You can also use
+   `run` from cron.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `intake <file>` | Steps 1-2: build the search profile from the JD and draft the templates |
+| `templates <role>` | Show the templates filled in for each application method |
+| `approve <role>` | Approve the three templates (the only required human step) |
+| `source <role>` | Steps 3-4 only: search, score and write the ranked list to `data/exports/` |
+| `run` | Do everything that is due now, within the caps |
+| `schedule` | Run hourly in working hours, forever |
+| `simulate` | Run the daily loop on a fake clock against the mock LinkedIn |
+| `status` | Statuses per role, plus anything that needs a human |
+| `set-status <role> open/on_hold/filled` | Stop or resume sourcing for a role |
+| `kill on/off` | Kill switch: stop all sending at once |
+| `mark-applied <role> <person>` | Email method: record a CV that arrived by email |
+| `receipt <role> <person>` | Where every part of each message came from, and the checks it passed |
+| `export` | Write the tracking sheet as CSV, and push it to Google Sheets if enabled |
+| `pool [--prune]` | Talent pool size and retention |
+| `forget <person>` | Delete a person everywhere and never contact them again |
+| `webhook` | Receive Unipile webhooks (accepted invites, new messages) |
+
+Add `--offline` before any command to skip the AI.
+
+## Going live on a test account
+
+Only use a dedicated test account and a few consenting test profiles. Never run mass outreach to real
+candidates.
+
+1. Create a Unipile account (7-day free trial), connect the LinkedIn test account, and put `UNIPILE_DSN`
+   and `UNIPILE_API_KEY` in `.env`.
+2. `cp allowlist.example.yaml allowlist.yaml` and list the public ids of the consenting test profiles.
+3. Create `config.local.yaml` (gitignored) with:
+   ```yaml
+   linkedin:
+     adapter: unipile
+     dry_run: false          # true = log every action but send nothing
+     allowlist_mode: true    # only the profiles in allowlist.yaml can be contacted
+     account_id: <your Unipile account id>
+   ```
+4. `uv run python -m app.cli run`, then check `status` and the dashboard.
+
+## Safety defaults (`config.yaml`)
+
+| Setting | Default | Why |
+|---|---|---|
+| Invitations | 15 a day, 75 a week | LinkedIn's weekly invitation limit is around 100 for most accounts; 75 leaves a margin |
+| Profile views | 60 a day | Enough to screen about 50 new profiles a day; heavy viewing is a known automation signal |
+| Messages | 25 a day | Covers job messages, follow-ups and answers for several roles |
+| Searches | 10 a day | Up to 5 queries per role, for two roles |
+| Warm-up | half the caps for the first 14 days | New or quiet accounts are watched more closely |
+| Pacing | 45 to 180 seconds between actions, random | Looks like a person working through a list |
+| Working hours | Sunday to Thursday, 09:00 to 18:00 Cairo | The Egyptian working week |
+| Adaptive safety | caps halved under 35% acceptance after 20 invites; pause under 20% | Low acceptance is LinkedIn's main spam signal |
+| Kill switch, dry run, allowlist | available at any time | The team can stop everything instantly |
+
+## Privacy
+
+- Only the profile fields that scoring and messages need are stored: name, headline, location, current
+  company, industry, years, education, skills, certifications and experience.
+- `.env`, `data/`, `allowlist.yaml`, `config.local.yaml` and `*.csv` are gitignored, so keys and candidate
+  data never reach the repo.
+- Talent pool profiles are deleted 365 days after they were last read. `forget` deletes a person at once
+  and keeps only a one-way hash, so they are never added again.
+
+## Project layout
+
+```
+app/
+  cli.py            commands
+  outreach.py       the state machine: steps 3 to 9, run_once()
+  intake.py         step 1: JD -> search profile + facts the agent may state
+  templates.py      steps 2 and 5-7: templates, personalisation, message checks
+  search.py         step 3: search queries
+  scoring.py        step 4: verdicts per criterion -> score + one-line reason
+  replies.py        step 8: classify replies, answer from the JD, escalate
+  guard.py          caps, pacing, working hours, warm-up, adaptive safety, kill switch
+  pool.py           Native talent pool, retention, forget
+  receipts.py       message receipts
+  sheets.py         CSV / Google Sheets export
+  llm.py            Gemini wrapper: JSON schema, retries, rule fallback
+  adapters/         mock LinkedIn and Unipile
+  prompts/          system prompts
+roles/              one YAML file per role (the intake form)
+fixtures/           32 fictional LinkedIn profiles
+dashboard.py        Streamlit dashboard
+scripts/            previews and the docs generator
+tests/              pytest suite
+```
+
+`uv run python scripts/make_docs.py` regenerates `docs/prompts_and_templates.md` and
+`docs/sample_output.md` from the code.
