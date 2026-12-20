@@ -1,0 +1,5 @@
+# Consenting test profiles. In allowlist_mode the agent sends invites and
+# messages ONLY to these LinkedIn public identifiers. Copy to allowlist.yaml.
+profiles:
+  - public_id: test-profile-one
+    note: "Teammate who agreed to receive test messages"
