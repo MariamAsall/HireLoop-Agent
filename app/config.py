@@ -44,4 +44,4 @@ def llm_enabled(cfg: dict) -> bool:
         return False
     if mode in ("true", "on", "yes"):
         return True
-    return bool(os.environ.get(KEYS.get(cfg["llm"].get("provider", "gemini"), "")))
+    return bool(os.environ.get("GEMINI_API_KEY"))

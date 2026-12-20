@@ -39,7 +39,6 @@ safety:
 
 llm:
   enabled: auto            # auto = use AI if the key is in .env, else offline rules
-  provider: gemini
   smart_model: gemini-3.8-flash
   fast_model: gemini-3.8-flash
   min_seconds_between_calls: 13   # free tier ~5 requests/minute
