@@ -1,0 +1,35 @@
+id: nile-financial-analyst
+client:
+  name: Nile Harvest Foods
+  sister_companies: [Delta Dairy Co, Nile Harvest Logistics]
+title: Financial Analyst
+status: open
+target_count: 15
+apply_method: email
+apply_value: careers@native.example
+client_visible: false
+language: en
+must_haves:
+  - 2 to 5 years in FP&A or financial analysis
+  - Finance, accounting or commerce degree
+  - Based in Cairo or Giza
+nice_to_haves:
+  - CFA level passed
+  - Power BI or advanced Excel modelling
+  - FMCG experience
+target_companies_or_industries: [FMCG, banks, Big 4 firms]
+exclusions: []
+jd: |
+  Financial Analyst - Cairo (New Cairo office), full time, hybrid (3 days on site), Sunday to Thursday.
+
+  Our client, a leading FMCG manufacturer in Egypt, is hiring a Financial Analyst to support
+  budgeting, forecasting and monthly performance reporting for the commercial team.
+
+  Requirements
+  - 2 to 5 years in FP&A or financial analysis.
+  - Degree in finance, accounting or commerce.
+  - Based in Cairo or Giza.
+  - Advanced Excel; Power BI is a plus. CFA progress is a plus.
+
+  Benefits
+  - Private medical insurance, social insurance.

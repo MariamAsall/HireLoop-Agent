@@ -1,0 +1,55 @@
+# Test role 1 (fictional client). One file per role = the intake form.
+id: nile-senior-accountant
+client:
+  name: Nile Harvest Foods          # fictional client
+  sister_companies: [Delta Dairy Co, Nile Harvest Logistics]
+title: Senior Accountant
+status: open                         # open | on_hold | filled
+target_count: 40
+apply_method: link                   # link | email | linkedin_cv
+apply_value: https://native.example/jobs/senior-accountant-cairo
+client_visible: false                # false = "a leading FMCG company"
+language: en                         # en | ar
+must_haves:
+  - 4 to 6 years of accounting experience
+  - Accounting or commerce degree
+  - Based in Cairo or Giza
+nice_to_haves:
+  - Big 4 experience
+  - CMA or CPA (or in progress)
+  - SAP or Oracle ERP
+  - IFRS reporting
+target_companies_or_industries: [Big 4 firms, FMCG, banks]
+exclusions: []                       # extra companies or LinkedIn ids not to approach
+jd: |
+  Senior Accountant - Cairo (New Cairo office), full time, on site, Sunday to Thursday, 9:00 to 17:00.
+
+  Our client, a leading FMCG manufacturer in Egypt, is hiring a Senior Accountant to join its
+  finance team of 12 and report to the Financial Controller.
+
+  Responsibilities
+  - Own the monthly close for two legal entities, including accruals, prepayments and reconciliations.
+  - Prepare monthly management accounts and IFRS financial statements.
+  - Review AP and AR entries and supervise two junior accountants.
+  - Prepare VAT and withholding tax returns and support the external audit.
+  - Improve close processes in SAP S/4HANA.
+
+  Requirements
+  - 4 to 6 years of accounting experience, ideally part in audit or FMCG.
+  - Bachelor's degree in accounting or commerce.
+  - Based in Cairo or Giza.
+  - Strong Excel; SAP or Oracle experience preferred.
+  - CMA or CPA (completed or in progress) is a plus.
+  - Good English, written and spoken.
+
+  Benefits
+  - Private medical insurance, social insurance, transportation allowance.
+# Arabic wording of the same facts, written by the team, so Arabic messages never translate facts on the fly.
+translations:
+  ar:
+    role_title: محاسب أول
+    company_description: شركة رائدة في تصنيع السلع الاستهلاكية في مصر
+    city: القاهرة
+    location: القاهرة (مكتب القاهرة الجديدة)، من المكتب، دوام كامل
+    working_hours: من الأحد للخميس، من 9:00 لـ 17:00
+    main_work: إقفال الحسابات الشهري لكيانين قانونيين وإعداد القوائم المالية وفق IFRS
