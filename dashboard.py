@@ -1,16 +1,14 @@
 """Team dashboard: `uv run streamlit run dashboard.py`.
 
-Four pages in the sidebar:
-- Home: what needs the team, the headline numbers, one card per role and how far candidates got.
-- Candidates: everyone the agent found, with one plain status and the reason they were picked.
-- Conversations: each chat, with a receipt for every message the agent sent.
-- Roles & messages: role status, template approval and "mark applied" for the email method.
-The sidebar also holds the agent's state, the stop-all-sending switch (kill switch) and today's limits.
+Pages in the top bar: Home, Activity, Candidates, Conversations, Roles. The top bar also holds the agent's state
+(with the allow-sending switch, the kill switch) and the light/dark switch. Daily limits sit in the small ring at
+the bottom right.
 
-This file only reads and shows data. Every write goes through the same calls as before.
+This file only reads and shows data. Every write goes through the same calls and updates as before.
 """
 import html
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -18,6 +16,7 @@ from pathlib import Path
 import altair as alt
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 from app import pool
 from app import templates as tpl
@@ -28,8 +27,8 @@ from app.guard import Guard
 from app.intake import load_role
 from app.sheets import QUERY
 
-st.set_page_config(page_title="Native · Recruiter", page_icon=":material/work:", layout="wide",
-                   initial_sidebar_state="auto")
+st.set_page_config(page_title="Native · Recruiter", page_icon="static/logo-navy.svg", layout="wide",
+                   initial_sidebar_state="collapsed")
 cfg = load_config()
 
 
@@ -112,34 +111,39 @@ account = cfg["linkedin"]["account_id"]
 guard = Guard(cfg, conn, Clock(), set(), cfg["linkedin"]["adapter"] == "mock")
 
 # ---------- look (tokens from the Native design spec) ----------
-NAVY, NAVY_INK, NAVY_DEEP = "#0A335B", "#26385B", "#0F1429"
-TEAL, TEAL_STRONG, TEAL_TEXT = "#5FA9C0", "#2F7A91", "#1F6F86"
-AMBER, AMBER_BRIGHT = "#FBB400", "#FFB608"
-SURFACE, PAGE, MUTED, LINE = "#F4F4F4", "#F9F9FB", "#757576", "#DEE2E6"
+NAVY, TEAL, TEAL_STRONG, TEAL_TEXT, AMBER, AMBER_BRIGHT = (
+    "#0A335B", "#5FA9C0", "#2F7A91", "#1F6F86", "#FBB400", "#FFB608")
+DARK = (st.context.theme.type or "light") == "dark"
+if DARK:
+    BG, CARD, SURFACE, TEXT, HEAD, MUTED, LINE = "#0B1626", "#12233A", "#172B45", "#E6ECF3", "#FFFFFF", "#9AA8B8", "#24394F"
+    HERO, OUT_BUBBLE, SOFT = "#12233A", TEAL_STRONG, "#1A3150"
+else:
+    BG, CARD, SURFACE, TEXT, HEAD, MUTED, LINE = "#F9F9FB", "#FFFFFF", "#F4F4F4", "#26385B", NAVY, "#6B6B6C", "#DEE2E6"
+    HERO, OUT_BUBBLE, SOFT = NAVY, NAVY, "#E7EEF5"
 
-# status -> plain label, group, text colour, background
+# status -> label, group, text colour, background
 STATUS = {
-    "found": ("Shortlisted", "progress", NAVY, "#E7EEF5"),
-    "invited": ("Invite sent", "progress", NAVY, "#E7EEF5"),
-    "connected": ("Connected", "progress", NAVY, "#E7EEF5"),
-    "messaged": ("Job message sent", "progress", NAVY, "#E7EEF5"),
-    "followed_up": ("Follow-up sent", "progress", NAVY, "#E7EEF5"),
-    "replied": ("Replied", "replied", NAVY, "#FFE9B0"),
+    "found": ("Shortlisted", "progress", HEAD, SOFT),
+    "invited": ("Invite sent", "progress", HEAD, SOFT),
+    "connected": ("Connected", "progress", HEAD, SOFT),
+    "messaged": ("Job sent", "progress", HEAD, SOFT),
+    "followed_up": ("Followed up", "progress", HEAD, SOFT),
+    "replied": ("Replied", "replied", NAVY, "#FFE3A0"),
     "applied": ("Applied", "applied", "#FFFFFF", TEAL_STRONG),
-    "not_interested": ("Not interested", "closed", "#5B5B5C", "#ECECEC"),
-    "no_response": ("No reply", "closed", "#5B5B5C", "#ECECEC"),
-    "withdrawn": ("Invite withdrawn", "closed", "#5B5B5C", "#ECECEC"),
-    "skipped": ("Not a match", "closed", "#5B5B5C", "#ECECEC"),
+    "not_interested": ("Not interested", "closed", MUTED, SURFACE),
+    "no_response": ("No reply", "closed", MUTED, SURFACE),
+    "withdrawn": ("Withdrawn", "closed", MUTED, SURFACE),
+    "skipped": ("Not a match", "closed", MUTED, SURFACE),
 }
-GROUPS = {"progress": "In progress", "replied": "Replied", "applied": "Applied", "closed": "Closed"}
+GROUPS = {"all": "All", "progress": "In progress", "replied": "Replied", "applied": "Applied", "closed": "Closed"}
 ROLE_STATUS = {"open": "Open", "on_hold": "On hold", "filled": "Filled"}
-METHOD = {"link": "Apply with a Native link", "email": "Send a CV by email", "linkedin_cv": "Send a CV in the LinkedIn chat"}
+METHOD = {"link": "Native link", "email": "CV by email", "linkedin_cv": "CV in LinkedIn chat"}
 KIND = {"connection": "Connection note", "job": "Job message", "follow_up": "Follow-up", "answer": "Answer",
         "reply": "Reply"}
-CARD_COLOURS = [(NAVY, "#FFFFFF", "rgba(255,255,255,.78)", "rgba(255,255,255,.22)", AMBER),
-                (TEAL_STRONG, "#FFFFFF", "rgba(255,255,255,.85)", "rgba(255,255,255,.25)", AMBER),
-                (AMBER, NAVY, "rgba(10,51,91,.78)", "rgba(10,51,91,.16)", NAVY)]
-
+CARD_COLOURS = [(NAVY if not DARK else "#1B4473", "#FFFFFF", "rgba(255,255,255,.75)", "rgba(255,255,255,.22)", AMBER),
+                (TEAL_STRONG, "#FFFFFF", "rgba(255,255,255,.82)", "rgba(255,255,255,.25)", AMBER),
+                (AMBER, NAVY, "rgba(10,51,91,.75)", "rgba(10,51,91,.16)", NAVY)]
+AVATAR = [NAVY if not DARK else "#2A5A8C", TEAL_STRONG, "#B7791F", "#5B6B8C", "#1F6F86"]
 
 
 def svg_url(svg: str) -> str:
@@ -149,7 +153,7 @@ def svg_url(svg: str) -> str:
 
 
 WAVE = svg_url("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 90' preserveAspectRatio='none'>"
-               "<path d='M0,38 C240,96 480,98 720,58 C960,18 1200,8 1440,46 L1440,90 L0,90 Z' fill='" + PAGE + "'/></svg>")
+               "<path d='M0,38 C240,96 480,98 720,58 C960,18 1200,8 1440,46 L1440,90 L0,90 Z' fill='" + BG + "'/></svg>")
 DOODLE = svg_url(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 150' fill='none' stroke='#fff' stroke-width='2.2' "
     "stroke-linecap='round' stroke-linejoin='round'>"
@@ -158,127 +162,191 @@ DOODLE = svg_url(
     "<circle cx='40' cy='40' r='14' stroke='" + TEAL + "'/><path d='M33 40l5 5 9-10' stroke='" + TEAL + "'/>"
     "<path d='M118 26l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z' stroke='" + AMBER + "'/></svg>")
 
-st.html(f"""<style>
-.block-container {{padding-top: 1.6rem; padding-bottom: 4rem; max-width: 1180px;}}
-h1, h2, h3, h4 {{color: {NAVY};}}
-[data-testid="stHeader"] {{background: transparent;}}
 
-/* sidebar */
-[data-testid="stSidebar"] .brand {{font-weight: 700; font-size: 1.35rem; color: #fff; letter-spacing: -.01em;
-  margin: 4px 0 0 0;}}
-[data-testid="stSidebar"] .brand span {{color: {AMBER_BRIGHT};}}
-[data-testid="stSidebar"] .brand-sub {{color: rgba(255,255,255,.7); font-size: .82rem; margin-bottom: 6px;}}
-[data-testid="stSidebar"] [data-testid="stPageLink"] a span {{font-weight: 600; font-size: .95rem; color: #fff;}}
-[data-testid="stSidebar"] [data-testid="stPageLink"] a {{padding: 8px 12px; border-radius: 10px;}}
-[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover {{background: rgba(255,255,255,.08);}}
-[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"][aria-current="page"],
-[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page"] {{background: rgba(251,180,0,.16);}}
-[data-testid="stSidebar"] .brand-wrap {{margin: -1.2rem 0 18px 0;}}
-.agent-state {{border-radius: 14px; padding: 12px 14px; margin: 6px 0 10px 0; background: rgba(255,255,255,.08);}}
-.agent-state .dot {{display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px;}}
-.agent-state b {{color: #fff; font-size: .95rem;}}
-.agent-state p {{color: rgba(255,255,255,.75); font-size: .8rem; margin: 4px 0 0 0; line-height: 1.4;}}
-
-/* hero */
-.hero {{position: relative; background: {NAVY}; border-radius: 24px 24px 0 0; padding: 34px 40px 70px 40px;
-  overflow: hidden; margin-bottom: 8px;}}
-.hero h1 {{color: #fff; font-size: 2.6rem; font-weight: 600; line-height: 1.08; margin: 0; padding: 0;}}
-.hero h1 .t {{color: {TEAL};}} .hero h1 .a {{color: {AMBER_BRIGHT};}}
-.hero .lead {{color: rgba(255,255,255,.88); font-size: 1rem; max-width: 560px; margin: 14px 0 0 0; line-height: 1.55;}}
-.hero .lead b {{color: #fff;}}
-.hero .doodle {{position: absolute; right: 40px; top: 34px; width: 260px; height: 150px; background: {DOODLE} no-repeat center / contain;}}
-@media (max-width: 760px) {{ .hero {{padding: 26px 22px 64px 22px;}} .hero h1 {{font-size: 2rem;}} .hero .doodle {{display: none;}} }}
-.hero .wave {{position: absolute; left: 0; bottom: -1px; width: 100%; height: 56px; background: {WAVE} no-repeat center / 100% 100%;}}
-.ribbon {{display: inline-flex; align-items: center; margin-top: 18px;}}
-.ribbon .stub {{width: 14px; height: 40px; background: {TEAL}; border-radius: 4px 0 0 4px;}}
-.ribbon .flag {{height: 40px; display: flex; align-items: center; padding: 0 44px 0 14px; background: {AMBER};
-  color: {NAVY}; font-weight: 700; font-size: 1rem;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%);}}
-
-/* sections */
-.section {{color: {NAVY}; font-size: 1.45rem; font-weight: 700; margin: 30px 0 4px 0;}}
-.section-sub {{color: {MUTED}; font-size: .92rem; margin: 0 0 14px 0;}}
-.page-title {{color: {NAVY}; font-size: 2rem; font-weight: 700; margin: 0;}}
-.page-sub {{color: {MUTED}; font-size: .98rem; margin: 4px 0 22px 0; max-width: 720px; line-height: 1.5;}}
-
-/* numbers */
-.num {{background: #fff; border: 1px solid {LINE}; border-radius: 18px; padding: 18px 20px; height: 100%;}}
-.num .v {{color: {NAVY}; font-size: 2.1rem; font-weight: 700; line-height: 1.1;}}
-.num .l {{color: {NAVY}; font-size: .95rem; font-weight: 600; margin-top: 2px;}}
-.num .s {{color: {MUTED}; font-size: .8rem; margin-top: 2px;}}
-
-/* role cards: navy, teal, amber */
-.rc {{border-radius: 24px; padding: 22px 22px 20px 22px; height: 100%;}}
-.rc .top {{display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;}}
-.rc h3 {{font-size: 1.25rem; font-weight: 700; margin: 0; padding: 0; line-height: 1.25;}}
-.rc .client {{font-size: .85rem; margin-top: 4px;}}
-.rc .tag {{font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap;}}
-.rc .prog {{font-size: .85rem; margin: 18px 0 6px 0;}}
-.rc .track {{height: 8px; border-radius: 999px; overflow: hidden;}}
-.rc .track > div {{height: 8px; border-radius: 999px;}}
-.rc .row {{display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px;}}
-.rc .row div {{font-size: .78rem;}}
-.rc .row b {{display: block; font-size: 1.35rem; font-weight: 700; line-height: 1.2;}}
-.rc .how {{font-size: .8rem; margin-top: 16px; padding-top: 12px;}}
-
-/* attention */
-.todo {{background: #fff; border: 1px solid {LINE}; border-left: 6px solid {AMBER}; border-radius: 16px;
-  padding: 16px 20px;}}
-.todo .who {{color: {NAVY}; font-weight: 700; font-size: 1.05rem;}}
-.todo .role {{color: {MUTED}; font-size: .85rem; font-weight: 500;}}
-.todo .why {{color: {NAVY_INK}; font-size: .95rem; margin-top: 6px;}}
-.todo .said {{color: {NAVY_INK}; background: {SURFACE}; border-radius: 12px; padding: 10px 14px; margin-top: 10px;
-  font-size: .9rem;}}
-.allclear {{background: #fff; border: 1px solid {LINE}; border-radius: 16px; padding: 16px 20px; color: {NAVY};}}
-.allclear b {{color: {TEAL_TEXT};}}
-
-/* pills */
-.pill {{display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: .76rem; font-weight: 600;
-  white-space: nowrap;}}
-
-/* chat */
-.msg {{display: flex; margin: 10px 0;}}
-.msg.out {{justify-content: flex-end;}}
-.bubble {{max-width: 72%; border-radius: 18px; padding: 12px 16px; font-size: .93rem; line-height: 1.5;}}
-.msg.out .bubble {{background: {NAVY}; color: #fff; border-bottom-right-radius: 6px;}}
-.msg.in .bubble {{background: #fff; color: {NAVY_INK}; border: 1px solid {LINE}; border-bottom-left-radius: 6px;}}
-.bubble .meta {{font-size: .72rem; opacity: .75; margin-bottom: 4px; font-weight: 600;}}
-.person {{background: #fff; border: 1px solid {LINE}; border-radius: 18px; padding: 16px 20px; margin-bottom: 6px;}}
-.person .n {{color: {NAVY}; font-weight: 700; font-size: 1.1rem;}}
-.person .h {{color: {MUTED}; font-size: .88rem; margin-top: 2px;}}
-
-.foot {{color: {MUTED}; font-size: .8rem; margin-top: 26px; border-top: 1px solid {LINE}; padding-top: 12px;}}
-.steps {{color: {NAVY_INK}; font-size: .9rem; line-height: 1.5; margin: 10px 0 6px 0;}}
-.steps > div {{display: flex; align-items: flex-start; margin-bottom: 8px;}}
-.step {{flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
-  border-radius: 50%; background: {AMBER}; color: {NAVY}; font-weight: 700; font-size: .8rem; margin-right: 8px;}}
-</style>""")
-
-
-def pill(status: str) -> str:
-    label, _, fg, bg = STATUS.get(status, (status, "", NAVY, SURFACE))
-    return f"<span class='pill' style='color:{fg};background:{bg}'>{label}</span>"
-
-
-def label(status: str) -> str:
-    return STATUS.get(status, (status,))[0]
+def esc(x) -> str:
+    return html.escape(str(x if x is not None else ""))
 
 
 def pct(a: int, b: int) -> str:
     return f"{a / b:.0%}" if b else "–"
 
 
-def esc(x) -> str:
-    return html.escape(str(x if x is not None else ""))
+def pill(status: str) -> str:
+    label_, _, fg, bg = STATUS.get(status, (status, "", HEAD, SURFACE))
+    return f"<span class='pill' style='color:{fg};background:{bg}'>{label_}</span>"
 
 
-def page_head(title: str, sub: str) -> None:
-    st.html(f"<div class='page-title'>{title}</div><div class='page-sub'>{sub}</div>")
+def label(status: str) -> str:
+    return STATUS.get(status, (status,))[0]
+
+
+def initials(name: str) -> str:
+    parts = [p for p in re.split(r"\s+", str(name)) if p]
+    return (parts[0][0] + (parts[-1][0] if len(parts) > 1 else "")).upper() if parts else "?"
+
+
+def colour_for(name: str) -> str:
+    return AVATAR[sum(map(ord, str(name))) % len(AVATAR)]
+
+
+def when(ts) -> str:
+    if ts is None or (not isinstance(ts, str) and pd.isna(ts)) or ts == "":
+        return ""
+    return pd.to_datetime(ts).strftime("%d %b, %H:%M")
+
+
+def heading(text: str, right: str = "") -> None:
+    st.html(f"<div class='h2row'><div class='h2'>{text}</div><div class='h2r'>{right}</div></div>")
+
+
+st.html(f"""<style>
+.stApp {{background: {BG};}}
+[data-testid="stHeader"] {{display: none;}}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{display: none;}}
+.block-container {{padding-top: 0.9rem; padding-bottom: 5rem; max-width: 1240px;}}
+h1, h2, h3, h4 {{color: {HEAD};}}
+
+/* top bar */
+.st-key-topbar {{background: {CARD}; border: 1px solid {LINE}; border-radius: 18px; padding: 8px 14px;
+  margin-bottom: 18px; position: sticky; top: 8px; z-index: 50;}}
+.logo {{height: 28px; display: block; margin: 2px 0 0 4px;}}
+.st-key-topbar [data-testid="stPageLink"] a {{border-radius: 999px; padding: 7px 12px; justify-content: center;}}
+.st-key-topbar [data-testid="stPageLink"] a span, .st-key-topbar [data-testid="stPageLink"] a p {{
+  font-weight: 600; font-size: .93rem; color: {TEXT}; white-space: nowrap;}}
+.st-key-topbar [data-testid="stPageLink"] a:hover {{background: {SURFACE};}}
+.st-key-agent button {{border-radius: 999px; min-height: 40px; white-space: nowrap;}}
+.st-key-theme button {{border-radius: 50%; width: 40px; height: 40px; min-height: 40px; padding: 0;}}
+
+/* hero */
+.hero {{position: relative; background: {HERO}; border-radius: 24px 24px 0 0; padding: 30px 38px 66px 38px;
+  overflow: hidden;}}
+.hero h1 {{color: #fff; font-size: 2.4rem; font-weight: 600; line-height: 1.08; margin: 0; padding: 0;}}
+.hero h1 .t {{color: {TEAL};}} .hero h1 .a {{color: {AMBER_BRIGHT};}}
+.hero .doodle {{position: absolute; right: 40px; top: 24px; width: 240px; height: 140px;
+  background: {DOODLE} no-repeat center / contain;}}
+.hero .wave {{position: absolute; left: 0; bottom: -1px; width: 100%; height: 52px;
+  background: {WAVE} no-repeat center / 100% 100%;}}
+.ribbon {{display: inline-flex; align-items: center; margin-top: 16px;}}
+.ribbon .stub {{width: 14px; height: 40px; background: {TEAL}; border-radius: 4px 0 0 4px;}}
+.ribbon .flag {{height: 40px; display: flex; align-items: center; padding: 0 44px 0 14px; background: {AMBER};
+  color: {NAVY}; font-weight: 700; font-size: 1rem;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%);}}
+@media (max-width: 760px) {{ .hero {{padding: 24px 20px 60px 20px;}} .hero h1 {{font-size: 1.9rem;}}
+  .hero .doodle {{display: none;}} }}
+
+/* headings */
+.h2row {{display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 10px 0;}}
+.h2 {{color: {HEAD}; font-size: 1.35rem; font-weight: 700;}}
+.h2r {{color: {MUTED}; font-size: .88rem; font-weight: 600;}}
+.ptitle {{color: {HEAD}; font-size: 1.9rem; font-weight: 700; margin: 4px 0 14px 0;}}
+
+/* cards and numbers */
+.num {{background: {CARD}; border: 1px solid {LINE}; border-radius: 18px; padding: 16px 18px;}}
+.num .v {{color: {HEAD}; font-size: 2rem; font-weight: 700; line-height: 1.1;}}
+.num .l {{color: {MUTED}; font-size: .85rem; font-weight: 600; margin-top: 2px;}}
+.num .d {{font-size: .78rem; font-weight: 600; margin-top: 4px;}}
+.rc {{border-radius: 22px; padding: 20px 20px 18px 20px; height: 100%;}}
+.rc .top {{display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;}}
+.rc h3 {{font-size: 1.2rem; font-weight: 700; margin: 0; padding: 0; line-height: 1.25;}}
+.rc .client {{font-size: .82rem; margin-top: 3px;}}
+.rc .tag {{font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap;}}
+.rc .prog {{font-size: .82rem; margin: 16px 0 6px 0;}}
+.rc .track {{height: 8px; border-radius: 999px; overflow: hidden;}}
+.rc .track > div {{height: 8px; border-radius: 999px;}}
+.rc .row {{display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px;}}
+.rc .row div {{font-size: .76rem;}}
+.rc .row b {{display: block; font-size: 1.3rem; font-weight: 700; line-height: 1.2;}}
+.todo {{background: {CARD}; border: 1px solid {LINE}; border-left: 6px solid {AMBER}; border-radius: 16px;
+  padding: 14px 18px;}}
+.todo .who {{color: {HEAD}; font-weight: 700; font-size: 1.02rem;}}
+.todo .role {{color: {MUTED}; font-size: .82rem; font-weight: 500;}}
+.todo .why {{color: {TEXT}; font-size: .92rem; margin-top: 4px;}}
+.todo .said {{color: {TEXT}; background: {SURFACE}; border-radius: 12px; padding: 8px 12px; margin-top: 8px;
+  font-size: .9rem;}}
+.clear {{background: {CARD}; border: 1px solid {LINE}; border-radius: 16px; padding: 14px 18px; color: {HEAD};
+  font-weight: 600;}}
+.pill {{display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: .74rem; font-weight: 600;
+  white-space: nowrap;}}
+.panel {{background: {CARD}; border: 1px solid {LINE}; border-radius: 20px; padding: 20px 22px; margin-bottom: 10px;}}
+.foot {{color: {MUTED}; font-size: .78rem; margin-top: 22px; border-top: 1px solid {LINE}; padding-top: 10px;}}
+
+/* candidate detail */
+.who-head {{display: flex; gap: 14px; align-items: center;}}
+.av {{flex: none; width: 46px; height: 46px; border-radius: 50%; color: #fff; font-weight: 700; display: flex;
+  align-items: center; justify-content: center; font-size: 1rem;}}
+.who-head .n, .chathead .n {{color: {HEAD}; font-weight: 700; font-size: 1.1rem;}}
+.who-head .h, .chathead .h {{color: {MUTED}; font-size: .82rem;}}
+.kv {{display: grid; grid-template-columns: 100px 1fr; gap: 10px 12px; margin-top: 18px; font-size: .88rem;}}
+.kv .k {{color: {MUTED}; font-weight: 600;}}
+.kv .v {{color: {TEXT};}}
+.bar {{height: 8px; border-radius: 999px; background: {SURFACE}; overflow: hidden; margin-top: 6px;}}
+.bar > div {{height: 8px; border-radius: 999px; background: {TEAL};}}
+.tl {{margin: 18px 0 0 6px; border-left: 2px solid {LINE}; padding-left: 16px;}}
+.tl div {{position: relative; font-size: .86rem; color: {TEXT}; margin-bottom: 10px; font-weight: 600;}}
+.tl div::before {{content: ""; position: absolute; left: -23px; top: 4px; width: 10px; height: 10px;
+  border-radius: 50%; background: {TEAL};}}
+.tl div.off {{color: {MUTED}; font-weight: 400;}}
+.tl div.off::before {{background: {LINE};}}
+.tl span {{color: {MUTED}; font-size: .78rem; margin-left: 8px; font-weight: 400;}}
+
+/* list rows (buttons styled as chat rows) */
+[class*="st-key-chat_"] button, [class*="st-key-rolepick_"] button {{width: 100%; justify-content: flex-start;
+  text-align: left; border-radius: 14px; border: 1px solid transparent; background: transparent;
+  padding: 10px 12px 10px 64px; min-height: 64px; position: relative;}}
+[class*="st-key-chat_"] button:hover, [class*="st-key-rolepick_"] button:hover {{background: {SURFACE};
+  border-color: transparent;}}
+[class*="st-key-chat_"] button div, [class*="st-key-rolepick_"] button div {{width: 100%; overflow: hidden;
+  justify-content: flex-start; text-align: left;}}
+[class*="st-key-chat_"] button p, [class*="st-key-rolepick_"] button p {{text-align: left; font-size: .82rem;
+  color: {MUTED}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;}}
+[class*="st-key-chat_"] button strong, [class*="st-key-rolepick_"] button strong {{color: {HEAD}; font-size: .95rem;}}
+[class*="st-key-chat_"] button::before, [class*="st-key-rolepick_"] button::before {{position: absolute; left: 12px;
+  top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; color: #fff;
+  font-weight: 700; font-size: .85rem; display: flex; align-items: center; justify-content: center;}}
+.st-key-chatlist, .st-key-rolelist {{background: {CARD}; border: 1px solid {LINE} !important; border-radius: 20px;
+  padding: 8px;}}
+
+/* chat window */
+.st-key-chatwin {{background: {CARD}; border: 1px solid {LINE}; border-radius: 20px; overflow: hidden; gap: 0;}}
+.chathead {{display: flex; gap: 12px; align-items: center; padding: 12px 18px; border-bottom: 1px solid {LINE};}}
+.chathead .r {{margin-left: auto;}}
+.st-key-chatbody {{background: {SURFACE}; padding: 4px 16px 10px 16px;}}
+.dayline {{text-align: center; margin: 12px 0 4px 0;}}
+.dayline span {{background: {CARD}; color: {MUTED}; font-size: .72rem; font-weight: 600; border-radius: 999px;
+  padding: 3px 10px;}}
+.msg {{display: flex; margin: 4px 0;}}
+.msg.out {{justify-content: flex-end;}}
+.bubble {{max-width: 74%; border-radius: 16px; padding: 9px 13px 6px 13px; font-size: .9rem; line-height: 1.45;}}
+.msg.out .bubble {{background: {OUT_BUBBLE}; color: #fff; border-bottom-right-radius: 4px;}}
+.msg.in .bubble {{background: {CARD}; color: {TEXT}; border-bottom-left-radius: 4px; border: 1px solid {LINE};}}
+.bubble .kind {{font-size: .7rem; font-weight: 700; opacity: .75; margin-bottom: 2px;}}
+.bubble .t {{font-size: .68rem; opacity: .7; text-align: right; margin-top: 3px;}}
+[class*="st-key-rcpt_"] {{align-items: flex-end;}}
+[class*="st-key-rcpt_"] button {{min-height: 24px; padding: 0 10px; font-size: .72rem; border-radius: 999px;
+  background: transparent;}}
+[class*="st-key-rcpt_"] button p {{font-size: .72rem;}}
+.composer {{margin: 10px 16px 12px 16px; border: 1px solid {LINE}; border-radius: 999px; padding: 9px 16px;
+  color: {MUTED}; font-size: .85rem; background: {CARD};}}
+
+/* template preview */
+.tbubble {{background: {OUT_BUBBLE}; color: #fff; border-radius: 16px; border-bottom-right-radius: 4px;
+  padding: 12px 14px; font-size: .9rem; line-height: 1.55; margin: 4px 0 2px auto; max-width: 92%;}}
+.tbubble .ph {{background: {AMBER}; color: {NAVY}; border-radius: 6px; padding: 0 5px; font-weight: 600;
+  font-size: .8rem;}}
+.tlabel {{color: {MUTED}; font-size: .76rem; font-weight: 700; text-align: right; margin-top: 14px;}}
+
+/* daily limits ring, bottom right */
+.st-key-limits {{position: fixed; right: 22px; bottom: 20px; z-index: 1000; width: auto !important;}}
+.st-key-limits button {{width: 44px; height: 44px; min-height: 44px; border-radius: 50%; padding: 0;
+  border: none; box-shadow: 0 4px 14px rgba(0,0,0,.18);}}
+.st-key-limits button [data-testid="stIconMaterial"] {{display: none;}}
+</style>""")
 
 
 # ---------- data ----------
 roles = conn.execute("SELECT id, title, status, target_count FROM roles ORDER BY created_at").fetchall()
 role_info = {r["id"]: load_role(conn, r["id"]) for r in roles}
+role_title = {r["id"]: r["title"] for r in roles}
 
 
 def client_of(rid: str) -> str:
@@ -287,8 +355,7 @@ def client_of(rid: str) -> str:
 
 
 def role_label(rid: str) -> str:
-    title = next(r["title"] for r in roles if r["id"] == rid)
-    return f"{title} · {role_info[rid]['client_name']}"
+    return f"{role_title[rid]} · {role_info[rid]['client_name']}"
 
 
 def counts(frame: pd.DataFrame) -> dict:
@@ -299,333 +366,537 @@ def counts(frame: pd.DataFrame) -> dict:
             "contacted": int((~frame["status"].isin(["found", "skipped"])).sum())}
 
 
-if roles:
-    df_all = pd.read_sql_query(QUERY.replace("SELECT rc.role_id,", "SELECT rc.role_id, rc.source,"), conn)
-else:
-    df_all = pd.DataFrame()
+df_all = (pd.read_sql_query(QUERY.replace("SELECT rc.role_id,", "SELECT rc.role_id, rc.source, rc.found_at, "
+                                          "rc.closed_at,"), conn) if roles else pd.DataFrame())
 flags = df_all[df_all["needs_human"] == 1] if len(df_all) else df_all
 
-# ---------- sidebar: brand, agent state, stop switch, limits ----------
-with st.sidebar:
-    st.html("<div class='brand-wrap'><div class='brand'>native<span>.</span> recruiter</div>"
-            "<div class='brand-sub'>LinkedIn outreach, handled for you</div></div>")
 
-
-def sidebar_state() -> None:
-    kill_now = bool(get_setting(conn, "kill_switch", False))
-    paused = get_setting(conn, f"paused:{account}")
-    slow = get_setting(conn, f"slow:{account}")
+# ---------- top bar pieces ----------
+def agent_state() -> tuple[str, str, str]:
+    if bool(get_setting(conn, "kill_switch", False)):
+        return "#F87171", "Stopped", "Nothing is sent."
+    if get_setting(conn, f"paused:{account}"):
+        return AMBER, "Paused", "Paused for safety."
+    if get_setting(conn, f"slow:{account}"):
+        return AMBER, "Slowed", "Limits halved."
+    if guard.in_active_hours():
+        return "#4ADE80", "Working", "Contacting candidates."
     p = cfg["pacing"]
-    if kill_now:
-        dot, head, sub = "#F87171", "Sending is stopped", "Nothing will be sent until you turn sending back on."
-    elif paused:
-        dot, head, sub = AMBER, "Paused for safety", "The agent paused itself. See the note below."
-    elif slow:
-        dot, head, sub = AMBER, "Running slowly", "Fewer invites were accepted, so the agent halved its daily limits."
-    elif guard.in_active_hours():
-        dot, head, sub = "#4ADE80", "Working now", "The agent is contacting candidates."
-    else:
-        dot, head, sub = TEAL, "Resting", f"It works Sunday to Thursday, {p['active_start']}–{p['active_end']} Cairo time."
-    st.html(f"<div class='agent-state'><span class='dot' style='background:{dot}'></span><b>{head}</b>"
-            f"<p>{sub}</p></div>")
-    allow = st.toggle("Allow sending", value=not kill_now,
-                      help="Turn this off to stop every invite and message straight away (the kill switch).")
-    if allow == kill_now:
-        set_setting(conn, "kill_switch", not allow)
-        st.rerun()
-    if paused:
-        st.error(f"Paused: {paused}")
-        if st.button("Clear the pause", width="stretch"):
-            set_setting(conn, f"paused:{account}", None)
-            st.rerun()
-    if slow:
-        st.warning(f"Limits halved: {slow}")
+    return TEAL, "Resting", f"Back Sun–Thu, {p['active_start']}–{p['active_end']} Cairo."
 
+
+def agent_popover() -> None:
+    dot, head, sub = agent_state()
+    st.html(f"<style>.st-key-agent button p::first-letter {{color: {dot};}}</style>")
+    with st.container(key="agent"):
+        with st.popover(f"● Agent: {head}", width="stretch"):
+            st.html(f"<div style='font-weight:700;color:{HEAD}'><span style='color:{dot}'>●</span> {head}</div>"
+                    f"<div style='color:{MUTED};font-size:.85rem'>{sub}</div>")
+            kill_now = bool(get_setting(conn, "kill_switch", False))
+            allow = st.toggle("Allow sending", value=not kill_now, key="allow_sending")
+            if allow == kill_now:
+                set_setting(conn, "kill_switch", not allow)
+                st.rerun()
+            paused = get_setting(conn, f"paused:{account}")
+            if paused:
+                st.error(f"Paused: {paused}")
+                if st.button("Clear the pause", width="stretch"):
+                    set_setting(conn, f"paused:{account}", None)
+                    st.rerun()
+            slow = get_setting(conn, f"slow:{account}")
+            if slow:
+                st.warning(f"Limits halved: {slow}")
+
+
+SLUGS = ["", "activity", "candidates", "conversations", "roles"]
+
+
+def theme_button() -> None:
+    if st.button("", icon=":material/light_mode:" if DARK else ":material/dark_mode:", key="theme",
+                 help="Light mode" if DARK else "Dark mode"):
+        st.session_state["set_theme"] = "Light" if DARK else "Dark"
+    want = st.session_state.pop("set_theme", None)
+    if want:
+        # Streamlit keeps the chosen theme in localStorage, one key per page path: set it for every page, reload.
+        components.html(f"""<script>
+const w = window.parent, slugs = {json.dumps(SLUGS)};
+let path = w.location.pathname.replace(/\\/$/, '');
+for (const s of slugs) {{ if (s && path.endsWith('/' + s)) {{ path = path.slice(0, -(s.length + 1)); break; }} }}
+for (const s of slugs) {{
+  const p = s ? path + '/' + s : (path || '') + '/';
+  for (const k of [p, p.replace(/\\/$/, '') || '/']) w.localStorage.setItem('stActiveTheme-' + k + '-v2', JSON.stringify('{want}'));
+}}
+w.location.reload();
+</script>""", height=0)
+
+
+def limits_ring() -> None:
     last_day = conn.execute("SELECT MAX(day) FROM action_log WHERE ok=1").fetchone()[0]
-    with st.expander("Daily limits"):
-        st.caption(f"Use on the last working day ({last_day or 'none yet'}). The limits keep the LinkedIn "
-                   f"account safe.")
-        for action, name in (("invite", "Invites"), ("message", "Messages"), ("profile_view", "Profile views")):
-            used = guard.used(action, last_day) if last_day else 0
-            cap = max(1, guard.cap(action))
-            st.progress(min(1.0, used / cap), text=f"{name}: {used} of {cap}")
-        st.caption(f"It waits {p['min_gap_seconds']}–{p['max_gap_seconds']} seconds between actions.")
-        st.caption(f"Technical: LinkedIn {cfg['linkedin']['adapter']} · dry run {cfg['linkedin']['dry_run']} · "
-                   f"allowlist {cfg['linkedin']['allowlist_mode']}")
+    rows = []
+    for action, name in (("invite", "Invites"), ("message", "Messages"), ("profile_view", "Profile views")):
+        used = guard.used(action, last_day) if last_day else 0
+        rows.append((name, used, max(1, guard.cap(action))))
+    top = max(u / c for _, u, c in rows)
+    deg = round(360 * min(1.0, top))
+    ring = AMBER if top < .9 else "#F87171"
+    st.html(f"<style>.st-key-limits button {{background: radial-gradient({CARD} 55%, transparent 56%), "
+            f"conic-gradient({ring} {deg}deg, {LINE} 0) !important;}}</style>")
+    with st.container(key="limits"):
+        with st.popover(" ", help="Daily limits"):
+            st.markdown("**Daily limits**")
+            st.caption(f"Last working day · {last_day or 'none yet'}")
+            for name, used, cap in rows:
+                st.progress(min(1.0, used / cap), text=f"{name}: {used} / {cap}")
+            p = cfg["pacing"]
+            st.caption(f"Sun–Thu, {p['active_start']}–{p['active_end']} Cairo · "
+                       f"{p['min_gap_seconds']}–{p['max_gap_seconds']} s between actions")
+            st.caption(f"LinkedIn {cfg['linkedin']['adapter']} · dry run {cfg['linkedin']['dry_run']} · "
+                       f"allowlist {cfg['linkedin']['allowlist_mode']}")
+
+
+def open_chat(rid: str, name: str) -> None:
+    st.session_state["chat"] = (rid, name)
+    st.switch_page(PAGES["conversations"])
 
 
 # ---------- home ----------
 def home() -> None:
     tot = counts(df_all)
     open_roles = sum(r["status"] == "open" for r in roles)
-    doodle = "<div class='doodle' aria-hidden='true'></div>"
     need = len(flags)
-    lead = ("Here's where your hiring stands. The agent finds people on LinkedIn, invites them and sends the job. "
-            "<b>You only approve the messages once per role.</b>")
-    st.html(f"<div class='hero'>{doodle}<h1><span class='t'>Your hiring,</span> <span class='a'>at a glance.</span>"
-            f"</h1><div class='lead'>{lead}</div>"
-            f"<div class='ribbon'><span class='stub'></span><span class='flag'>"
-            f"{need} {'reply needs' if need == 1 else 'replies need'} you · {open_roles} open "
-            f"{'role' if open_roles == 1 else 'roles'}</span></div><div class='wave'></div></div>")
+    st.html(f"<div class='hero'><div class='doodle'></div><h1><span class='t'>Your hiring,</span> "
+            f"<span class='a'>at a glance.</span></h1><div class='ribbon'><span class='stub'></span>"
+            f"<span class='flag'>{need} to reply · {open_roles} open {'role' if open_roles == 1 else 'roles'}</span>"
+            f"</div><div class='wave'></div></div>")
 
-    # 1. what needs the team
-    st.html("<div class='section'>Needs your attention</div><div class='section-sub'>Candidates asked something the "
-            "agent shouldn't answer alone. Reply to them on LinkedIn, then mark it as handled.</div>")
+    heading("Needs your reply", str(need))
     if not need:
-        st.html("<div class='allclear'><b>All clear.</b> Nothing is waiting for the team right now.</div>")
+        st.html("<div class='clear'>All clear</div>")
     for _, f in flags.iterrows():
         said = conn.execute(
             "SELECT m.text FROM messages m JOIN role_candidates rc ON rc.id=m.role_candidate_id "
             "JOIN candidates c ON c.id=rc.candidate_id WHERE rc.role_id=? AND c.name=? AND m.direction='in' "
             "ORDER BY m.id DESC LIMIT 1", (f["role_id"], f["candidate"])).fetchone()
-        x, y = st.columns([5, 1], vertical_alignment="center")
+        x, y = st.columns([5, 1.25], vertical_alignment="center")
+        note = str(f["human_note"] or "")
         x.html(f"<div class='todo'><div class='who'>{esc(f['candidate'])} "
                f"<span class='role'>· {esc(role_label(f['role_id']))}</span></div>"
-               f"<div class='why'>{esc(f['human_note'][:1].upper() + f['human_note'][1:])}</div>"
+               f"<div class='why'>{esc(note[:1].upper() + note[1:])}</div>"
                + (f"<div class='said'>“{esc(said[0])}”</div>" if said else "") + "</div>")
-        if y.button("Mark as handled", key=f"done{f['role_id']}{f['candidate']}", width="stretch", type="primary"):
-            conn.execute("UPDATE role_candidates SET needs_human=0 WHERE role_id=? AND candidate_id="
-                         "(SELECT id FROM candidates WHERE name=?)", (f["role_id"], f["candidate"]))
-            conn.commit()
-            st.rerun()
+        with y:
+            if st.button("Open chat", key=f"go{f['role_id']}{f['candidate']}", width="stretch",
+                         icon=":material/forum:"):
+                open_chat(f["role_id"], f["candidate"])
+            if st.button("Mark as handled", key=f"done{f['role_id']}{f['candidate']}", width="stretch",
+                         type="primary"):
+                conn.execute("UPDATE role_candidates SET needs_human=0 WHERE role_id=? AND candidate_id="
+                             "(SELECT id FROM candidates WHERE name=?)", (f["role_id"], f["candidate"]))
+                conn.commit()
+                st.rerun()
 
-    # 2. the numbers that matter
-    st.html("<div class='section'>So far</div><div class='section-sub'>Across all roles.</div>")
-    nums = [(tot["contacted"], "People contacted", f"out of {tot['found']} shortlisted"),
-            (tot["replied"], "Replied", f"{pct(tot['replied'], tot['messaged'])} of those who got the job"),
-            (tot["applied"], "Applied", "applied or sent a CV"),
-            (open_roles, "Open roles", f"{len(roles)} roles in total")]
-    for col, (v, lab, sub) in zip(st.columns(4), nums):
-        col.html(f"<div class='num'><div class='v'>{v}</div><div class='l'>{lab}</div><div class='s'>{sub}</div></div>")
+    heading("Overview")
+    nums = [(tot["contacted"], "Contacted"), (tot["replied"], "Replied"), (tot["applied"], "Applied"),
+            (pct(tot["accepted"], tot["invited"]), "Invites accepted")]
+    for col, (v, lab) in zip(st.columns(4), nums):
+        col.html(f"<div class='num'><div class='v'>{v}</div><div class='l'>{lab}</div></div>")
 
-    # 3. one card per role
-    st.html("<div class='section'>Your roles</div><div class='section-sub'>How far each role has got towards its "
-            "target.</div>")
-    per_row = 3
-    for start in range(0, len(roles), per_row):
-        cols = st.columns(per_row)
-        for i, r in enumerate(roles[start:start + per_row]):
+    heading("Roles")
+    for start in range(0, len(roles), 3):
+        cols = st.columns(3)
+        for i, r in enumerate(roles[start:start + 3]):
             role = role_info[r["id"]]
             c = counts(df_all[df_all["role_id"] == r["id"]])
             done = min(100, round(100 * c["contacted"] / max(1, r["target_count"])))
             bg, fg, soft, track, bar = CARD_COLOURS[(start + i) % 3]
             approved = tpl.approved(conn, r["id"])
             tag_bg, tag_fg = ("rgba(255,255,255,.95)", NAVY) if fg == "#FFFFFF" else (NAVY, "#fff")
-            tag = ROLE_STATUS.get(r["status"], r["status"]) if approved else "Messages to approve"
+            tag = ROLE_STATUS.get(r["status"], r["status"]) if approved else "To approve"
             cols[i].html(
                 f"<div class='rc' style='background:{bg};color:{fg}'>"
                 f"<div class='top'><h3 style='color:{fg}'>{esc(r['title'])}</h3>"
                 f"<span class='tag' style='background:{tag_bg};color:{tag_fg}'>{tag}</span></div>"
-                f"<div class='client' style='color:{soft}'>{esc(client_of(r['id']))}</div>"
-                f"<div class='prog' style='color:{soft}'>Contacted <b style='color:{fg}'>{c['contacted']}</b> "
-                f"of {r['target_count']}</div>"
+                f"<div class='client' style='color:{soft}'>{esc(client_of(r['id']))} · {METHOD[role['apply_method']]}"
+                f"</div><div class='prog' style='color:{soft}'><b style='color:{fg}'>{c['contacted']}</b> "
+                f"/ {r['target_count']} contacted</div>"
                 f"<div class='track' style='background:{track}'><div style='width:{done}%;background:{bar}'></div></div>"
                 f"<div class='row'><div style='color:{soft}'><b style='color:{fg}'>{c['invited']}</b>invited</div>"
                 f"<div style='color:{soft}'><b style='color:{fg}'>{pct(c['accepted'], c['invited'])}</b>accepted</div>"
                 f"<div style='color:{soft}'><b style='color:{fg}'>{c['replied']}</b>replied</div>"
-                f"<div style='color:{soft}'><b style='color:{fg}'>{c['applied']}</b>applied</div></div>"
-                f"<div class='how' style='color:{soft};border-top:1px solid {track}'>{METHOD[role['apply_method']]}"
-                f" · {'Arabic' if role['language'] == 'ar' else 'English'}</div></div>")
+                f"<div style='color:{soft}'><b style='color:{fg}'>{c['applied']}</b>applied</div></div></div>")
 
-    # 4. how far candidates got
-    st.html("<div class='section'>How candidates are moving</div><div class='section-sub'>Each step keeps the people "
-            "who made it that far.</div>")
+    heading("Funnel")
     with st.container(border=True):
         stages = ["Shortlisted", "Connected", "Got the job", "Replied", "Applied"]
         vals = [tot["found"], tot["connected"], tot["messaged"], tot["replied"], tot["applied"]]
-        fdf = pd.DataFrame({"stage": stages, "people": vals, "colour": [NAVY, NAVY, NAVY, TEAL, AMBER]})
-        bars = alt.Chart(fdf).mark_bar(cornerRadiusEnd=8, height=28).encode(
+        main = "#7FA6CC" if DARK else NAVY
+        fdf = pd.DataFrame({"stage": stages, "people": vals, "colour": [main, main, main, TEAL, AMBER]})
+        bars = alt.Chart(fdf).mark_bar(cornerRadiusEnd=8, height=26).encode(
             x=alt.X("people:Q", title=None, axis=None, scale=alt.Scale(domain=[0, max(vals + [1]) * 1.08])),
             y=alt.Y("stage:N", sort=stages, title=None,
-                    axis=alt.Axis(labelFontSize=13, labelColor=NAVY, labelFontWeight=600, ticks=False, domain=False,
-                                  labelLimit=220, labelPadding=12, minExtent=150)),
+                    axis=alt.Axis(labelFontSize=13, labelColor=HEAD, labelFontWeight=600, ticks=False, domain=False,
+                                  labelLimit=220, labelPadding=12, minExtent=130)),
             color=alt.Color("colour:N", scale=None), tooltip=["stage", "people"])
-        text = bars.mark_text(align="left", dx=8, fontSize=14, fontWeight="bold").encode(
-            text="people:Q", color=alt.value(NAVY))
-        st.altair_chart((bars + text).properties(height=230).configure(font="Montserrat").configure_view(stroke=None),
-                        width="stretch")
-        st.caption(f"Connected includes people already connected from Native's talent pool, who need no invite. "
-                   f"{tot['accepted']} of {tot['invited']} invites were accepted.")
-
-    with st.expander("Daily activity: invites and messages sent each day"):
-        act = pd.read_sql_query("SELECT day, action, COUNT(*) AS n FROM action_log WHERE ok=1 AND action IN "
-                                "('invite','message') GROUP BY day, action ORDER BY day", conn)
-        if len(act):
-            act["action"] = act["action"].map({"invite": "Invites", "message": "Messages"})
-            act["day"] = pd.to_datetime(act["day"]).dt.strftime("%a %d %b")
-            chart = alt.Chart(act).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
-                x=alt.X("day:N", title=None, sort=None, axis=alt.Axis(labelAngle=-40, labelColor=NAVY_INK)),
-                y=alt.Y("n:Q", title=None, axis=alt.Axis(gridColor=LINE, labelColor=NAVY_INK)), xOffset="action:N",
-                color=alt.Color("action:N", title=None, scale=alt.Scale(range=[NAVY, TEAL]),
-                                legend=alt.Legend(orient="top", labelColor=NAVY_INK)),
-                tooltip=["day", "action", "n"])
-            st.altair_chart(chart.properties(height=260).configure(font="Montserrat").configure_view(stroke=None),
-                            width="stretch")
-        else:
-            st.caption("No invites or messages sent yet.")
+        text = bars.mark_text(align="left", dx=8, fontSize=13, fontWeight="bold").encode(
+            text="people:Q", color=alt.value(HEAD))
+        st.altair_chart((bars + text).properties(height=210, background="transparent").configure(font="Montserrat")
+                        .configure_view(stroke=None), width="stretch")
 
     ps = pool.stats(conn, cfg, datetime.now(CAIRO))
-    st.html(f"<div class='foot'>Talent pool: {ps['in_pool']} screened profiles kept, {ps['picked_from_pool']} picks "
-            f"came from the pool, {ps['forgotten']} people removed on request. Profiles are deleted "
-            f"{ps['retention_days']} days after they were last read.</div>")
+    st.html(f"<div class='foot'>Talent pool · {ps['in_pool']} profiles · {ps['picked_from_pool']} picks from the pool · "
+            f"{ps['forgotten']} removed on request · kept {ps['retention_days']} days</div>")
+
+
+# ---------- activity ----------
+METRICS = [("screened", "Screened"), ("found_at", "Shortlisted"), ("invited_at", "Invites"),
+           ("connected_at", "Connected"), ("messaged_at", "Job sent"), ("replied_at", "Replies"),
+           ("applied_at", "Applied")]
+NAMES = dict(METRICS)
+
+
+def activity_events(rid: str | None) -> pd.DataFrame:
+    rc = df_all if rid is None else df_all[df_all["role_id"] == rid]
+    frames = []
+    for col, _ in METRICS[1:]:
+        ts = rc.loc[rc["status"] == "applied", "closed_at"] if col == "applied_at" else rc[col]
+        frames.append(pd.DataFrame({"metric": col, "ts": ts.dropna()}))
+    q = "SELECT screened_at AS ts FROM screened" + (" WHERE role_id=?" if rid else "")
+    sc = pd.read_sql_query(q, conn, params=(rid,) if rid else None)
+    frames.append(pd.DataFrame({"metric": "screened", "ts": sc["ts"].dropna()}))
+    ev = pd.concat(frames, ignore_index=True)
+    ev = ev[ev["ts"].astype(str).str.len() > 0]
+    ev["ts"] = pd.to_datetime(ev["ts"], format="ISO8601", utc=True, errors="coerce").dt.tz_convert(CAIRO)
+    return ev.dropna(subset=["ts"])
+
+
+def bucket(ts: pd.Series, by: str) -> pd.Series:
+    d = ts.dt.tz_localize(None).dt.normalize()
+    if by == "Week":   # the Cairo working week starts on Sunday
+        return d - pd.to_timedelta((d.dt.weekday + 1) % 7, unit="D")
+    if by == "Month":
+        return d.dt.to_period("M").dt.to_timestamp()
+    return d
+
+
+def period_name(t: pd.Timestamp, by: str) -> str:
+    if by == "Week":
+        return f"{t:%d %b} – {t + pd.Timedelta(days=6):%d %b}"
+    if by == "Month":
+        return f"{t:%B %Y}"
+    return f"{t:%a %d %b}"
+
+
+def activity() -> None:
+    st.html("<div class='ptitle'>Activity</div>")
+    a, b = st.columns([1, 1.4])
+    by = a.segmented_control("Group by", ["Day", "Week", "Month"], default="Day", label_visibility="collapsed",
+                             key="act_by") or "Day"
+    rid = b.selectbox("Role", ["all"] + [r["id"] for r in roles], label_visibility="collapsed", key="act_role",
+                      format_func=lambda x: "All roles" if x == "all" else role_label(x))
+    ev = activity_events(None if rid == "all" else rid)
+    if not len(ev):
+        st.info("No activity yet.")
+        return
+    ev["period"] = bucket(ev["ts"], by)
+    table = ev.pivot_table(index="period", columns="metric", values="ts", aggfunc="count", fill_value=0)
+    for col, _ in METRICS:
+        if col not in table:
+            table[col] = 0
+    table = table[[c for c, _ in METRICS]].sort_index()
+
+    last, prev = table.iloc[-1], (table.iloc[-2] if len(table) > 1 else None)
+    heading(f"Latest {by.lower()}", period_name(table.index[-1], by))
+    show = [("screened", "Screened"), ("found_at", "Shortlisted"), ("invited_at", "Invites"),
+            ("replied_at", "Replies"), ("applied_at", "Applied")]
+    for col, (key, name) in zip(st.columns(len(show)), show):
+        v = int(last[key])
+        delta = ""
+        if prev is not None:
+            d = v - int(prev[key])
+            colour = "#3FA66B" if d > 0 else (MUTED if d == 0 else "#E0605A")
+            delta = f"<div class='d' style='color:{colour}'>{'+' if d > 0 else ''}{d} vs previous</div>"
+        col.html(f"<div class='num'><div class='v'>{v}</div><div class='l'>{name}</div>{delta}</div>")
+
+    heading("Over time")
+    with st.container(border=True):
+        keep = ["found_at", "invited_at", "replied_at", "applied_at"]
+        long = table.reset_index().melt(id_vars="period", var_name="metric", value_name="n")
+        long = long[long["metric"].isin(keep)]
+        long["what"] = long["metric"].map(NAMES)
+        long["label"] = long["period"].map(lambda t: period_name(t, by))
+        order = [period_name(t, by) for t in table.index]
+        colours = ["#7FA6CC" if DARK else NAVY, "#3E6A97" if DARK else "#9DBAD6", TEAL, AMBER]
+        whats = [NAMES[k] for k in keep]
+        chart = alt.Chart(long).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
+            x=alt.X("label:N", sort=order, title=None,
+                    axis=alt.Axis(labelAngle=0 if by != "Day" else -35, labelColor=TEXT, labelLimit=140)),
+            xOffset=alt.XOffset("what:N", sort=whats),
+            y=alt.Y("n:Q", title=None, axis=alt.Axis(gridColor=LINE, labelColor=TEXT, domain=False, ticks=False)),
+            color=alt.Color("what:N", sort=whats, title=None, scale=alt.Scale(domain=whats, range=colours),
+                            legend=alt.Legend(orient="top", labelColor=TEXT, labelFontSize=12)),
+            tooltip=[alt.Tooltip("label:N", title=by), alt.Tooltip("what:N", title="What"),
+                     alt.Tooltip("n:Q", title="Count")])
+        st.altair_chart(chart.properties(height=300, background="transparent").configure(font="Montserrat")
+                        .configure_view(stroke=None), width="stretch")
+
+    heading("Breakdown")
+    out = table.sort_index(ascending=False).reset_index()
+    out.insert(0, by, out["period"].map(lambda t: period_name(t, by)))
+    out = out.drop(columns="period").rename(columns=NAMES)
+    st.dataframe(out, hide_index=True, width="stretch",
+                 column_config={by: st.column_config.TextColumn(by, width=170)})
 
 
 # ---------- candidates ----------
 def candidates() -> None:
-    page_head("Candidates", "Everyone the agent found, best match first, with where they are now and why they "
-                            "were picked.")
+    st.html("<div class='ptitle'>Candidates</div>")
     a, b = st.columns([1, 1])
-    role_pick = a.selectbox("Role", ["all"] + [r["id"] for r in roles],
-                            format_func=lambda x: "All roles" if x == "all" else role_label(x))
-    search = b.text_input("Search", placeholder="Name, company or reason")
-    view = df_all if role_pick == "all" else df_all[df_all["role_id"] == role_pick]
+    rid = a.selectbox("Role", ["all"] + [r["id"] for r in roles], label_visibility="collapsed", key="cand_role",
+                      format_func=lambda x: "All roles" if x == "all" else role_label(x))
+    search = b.text_input("Search", placeholder="Search by name, company or skill", label_visibility="collapsed",
+                          key="cand_q")
+    view = df_all if rid == "all" else df_all[df_all["role_id"] == rid]
     grp = view["status"].map(lambda s: STATUS.get(s, ("", "closed"))[1])
-    opts = ["all"] + [g for g in GROUPS if (grp == g).any()]
-    pick = st.segmented_control("Show", opts, default="all", label_visibility="collapsed",
-                                format_func=lambda g: f"All ({len(view)})" if g == "all"
-                                else f"{GROUPS[g]} ({int((grp == g).sum())})")
+    opts = [g for g in GROUPS if g == "all" or (grp == g).any()]
+    pick = st.segmented_control(
+        "Show", opts, default="all", label_visibility="collapsed", key="cand_grp",
+        format_func=lambda g: f"{GROUPS[g]}  {len(view) if g == 'all' else int((grp == g).sum())}")
     if pick and pick != "all":
         view = view[grp == pick]
     if search:
         blob = (view["candidate"].fillna("") + " " + view["headline"].fillna("") + " "
                 + view["current_company"].fillna("") + " " + view["reason"].fillna("")).str.lower()
         view = view[blob.str.contains(search.lower(), regex=False)]
-    more = st.toggle("Show more details (current job, company, dates)", value=False)
-    show = view.assign(status=view["status"].map(label),
-                       source=view["source"].map({"pool": "Native's talent pool", "search": "LinkedIn search"}),
-                       invited=view["invited_at"].str[:10], replied=view["replied_at"].str[:10],
-                       role=view["role_id"].map(role_label))
-    cols = ["candidate", "score", "status", "reason"]
-    if role_pick == "all":
-        cols.insert(1, "role")
-    if more:
-        cols += ["headline", "current_company", "source", "invited", "replied"]
-    st.dataframe(
-        show[cols], hide_index=True, width="stretch", height=540,
-        column_config={
-            "candidate": st.column_config.TextColumn("Name", width=150),
-            "role": st.column_config.TextColumn("Role", width=240),
-            "headline": st.column_config.TextColumn("Current job", width="medium"),
-            "current_company": "Company",
-            "score": st.column_config.ProgressColumn("Match", min_value=0, max_value=100, format="%d", width=120,
-                                                     help="Out of 100. People with 60 or more are contacted."),
-            "status": st.column_config.TextColumn("Where they are", width=135),
-            "reason": st.column_config.TextColumn("Why they were picked", width="large"),
-            "source": "Found in", "invited": "Invited on", "replied": "Replied on"})
-    st.caption(f"{len(view)} people. The match score is out of 100: must-haves count for 60, nice-to-haves for 30 "
-               f"and working at a target company for 10. Everyone with 60 or more is contacted.")
+    view = view.reset_index(drop=True)
+    if not len(view):
+        st.info("Nobody here.")
+        return
+
+    left, right = st.columns([1.2, 1], gap="large")
+    with left:
+        show = view.assign(status=view["status"].map(label), role=view["role_id"].map(role_title))
+        cols = ["candidate", "score", "status"] + (["role"] if rid == "all" else [])
+        ev = st.dataframe(
+            show[cols], hide_index=True, width="stretch", height=590, on_select="rerun",
+            selection_mode="single-row", key=f"cand_tbl_{rid}_{pick}_{search}",
+            column_config={
+                "candidate": st.column_config.TextColumn("Name", width=150),
+                "score": st.column_config.ProgressColumn("Match", min_value=0, max_value=100, format="%d", width=100),
+                "status": st.column_config.TextColumn("Status", width=110),
+                "role": st.column_config.TextColumn("Role", width=150)})
+    sel = ev.selection.rows[0] if ev.selection.rows else 0
+    c = view.iloc[sel]
+    with right:
+        steps = [("Shortlisted", c["found_at"]), ("Invite sent", c["invited_at"]), ("Connected", c["connected_at"]),
+                 ("Job sent", c["messaged_at"]), ("Followed up", c["followed_up_at"]), ("Replied", c["replied_at"])]
+        if c["status"] in ("applied", "not_interested", "no_response", "withdrawn"):
+            steps.append((label(c["status"]), c["closed_at"]))
+        tl = "".join(f"<div class='{'' if when(t) else 'off'}'>{s}<span>{when(t)}</span></div>" for s, t in steps)
+        src = {"pool": "Native's talent pool", "search": "LinkedIn search"}.get(c["source"], c["source"])
+        score = int(c["score"] or 0)
+        st.html(f"<div class='panel'><div class='who-head'><div class='av' style='background:{colour_for(c['candidate'])}'>"
+                f"{initials(c['candidate'])}</div><div><div class='n'>{esc(c['candidate'])}</div>"
+                f"<div class='h'>{esc(c['headline'])}</div></div><div style='margin-left:auto'>{pill(c['status'])}</div>"
+                f"</div><div class='kv'><div class='k'>Match</div><div class='v'><b>{score}</b> / 100"
+                f"<div class='bar'><div style='width:{score}%'></div></div></div>"
+                f"<div class='k'>Why</div><div class='v'>{esc(c['reason'])}</div>"
+                f"<div class='k'>Company</div><div class='v'>{esc(c['current_company'])}</div>"
+                f"<div class='k'>Role</div><div class='v'>{esc(role_label(c['role_id']))}</div>"
+                f"<div class='k'>Found in</div><div class='v'>{esc(src)}</div></div>"
+                f"<div class='tl'>{tl}</div></div>")
+        x, y = st.columns(2)
+        if x.button("Open chat", icon=":material/forum:", width="stretch", key="cand_chat"):
+            open_chat(c["role_id"], c["candidate"])
+        if c["profile_url"]:
+            y.link_button("LinkedIn", c["profile_url"], icon=":material/open_in_new:", width="stretch")
 
 
 # ---------- conversations ----------
 def conversations() -> None:
-    page_head("Conversations", "Every message sent and received. Each message from the agent has a receipt that "
-                               "shows where each part came from.")
     msgs = pd.read_sql_query(
-        "SELECT m.id, rc.role_id, c.name AS candidate, c.headline, rc.status, m.direction, m.kind, m.text, "
-        "m.sources_json, m.sent_at, m.classification FROM messages m "
+        "SELECT m.id, rc.role_id, c.name AS candidate, c.headline, c.profile_url, rc.status, m.direction, m.kind, "
+        "m.text, m.sources_json, m.sent_at, m.classification FROM messages m "
         "JOIN role_candidates rc ON rc.id=m.role_candidate_id JOIN candidates c ON c.id=rc.candidate_id ORDER BY m.id",
         conn)
+    st.html("<div class='ptitle'>Conversations</div>")
     if not len(msgs):
         st.info("No messages yet.")
         return
-    a, b = st.columns(2)
-    rids = [r["id"] for r in roles if r["id"] in set(msgs["role_id"])]
-    rp = a.selectbox("Role", rids, format_func=role_label)
-    sub = msgs[msgs["role_id"] == rp]
-    people = sub.drop_duplicates("candidate").sort_values("candidate")
-    status_of = dict(zip(people["candidate"], people["status"]))
-    who = b.selectbox("Candidate", list(people["candidate"]), format_func=lambda n: f"{n} · {label(status_of[n])}")
-    person = people[people["candidate"] == who].iloc[0]
-    st.html(f"<div class='person'><span class='n'>{esc(who)}</span> &nbsp;{pill(person['status'])}"
-            f"<div class='h'>{esc(person['headline'])}</div></div>")
-    for _, m in sub[sub["candidate"] == who].iterrows():
-        out = m["direction"] == "out"
-        meta = (f"{'Agent' if out else esc(who)} · {KIND.get(m['kind'], m['kind'] or '')} · "
-                f"{m['sent_at'][:16].replace('T', ' ')}")
-        if pd.notna(m["classification"]):
-            meta += f" · read as {esc(m['classification']).replace('_', ' ')}"
-        body = esc(m["text"]).replace("\n", "<br>")
-        st.html(f"<div class='msg {'out' if out else 'in'}'><div class='bubble'><div class='meta'>{meta}</div>"
-                f"{body}</div></div>")
-        if out and m["sources_json"]:
-            rec = json.loads(m["sources_json"])
-            _, right = st.columns([1, 2.6])
-            with right.expander("Receipt: where this message came from"):
-                t = rec.get("template") or {}
-                if t.get("approved_by"):
-                    st.caption(f"Template approved by {t['approved_by']} on {t['approved_at'][:16].replace('T', ' ')}; "
-                               f"{t.get('wording') or 'wording unchanged'}.")
-                st.dataframe(pd.DataFrame(rec["parts"]), hide_index=True, width="stretch")
-                for chk in rec["checks"]:
-                    st.markdown(f":material/check_circle: **{chk['check']}**: {chk['result']}")
+    last = msgs.groupby(["role_id", "candidate"]).tail(1).sort_values("sent_at", ascending=False)
+    want = st.session_state.get("chat")
+    left, right = st.columns([1, 2.1], gap="medium")
+    with left:
+        rid = st.selectbox("Role", ["all"] + [r["id"] for r in roles if r["id"] in set(msgs["role_id"])],
+                           label_visibility="collapsed", key="convrole",
+                           format_func=lambda x: "All roles" if x == "all" else role_label(x))
+        q = st.text_input("Search", placeholder="Search chats", label_visibility="collapsed", key="convq",
+                          icon=":material/search:")
+        rows = last if rid == "all" else last[last["role_id"] == rid]
+        if q:
+            rows = rows[rows["candidate"].str.lower().str.contains(q.lower(), regex=False)]
+        if want is None or not ((rows["role_id"] == want[0]) & (rows["candidate"] == want[1])).any():
+            want = (rows.iloc[0]["role_id"], rows.iloc[0]["candidate"]) if len(rows) else None
+        css = []
+        with st.container(key="chatlist", height=600, border=False):
+            for i, (_, m) in enumerate(rows.iterrows()):
+                preview_ = ("You: " if m["direction"] == "out" else "") + str(m["text"]).replace("\n", " ")
+                preview_ = preview_[:58] + ("…" if len(preview_) > 58 else "")
+                key = f"chat_{i}"
+                on = want == (m["role_id"], m["candidate"])
+                css.append(f".st-key-{key} button::before {{content: '{initials(m['candidate'])}'; "
+                           f"background: {colour_for(m['candidate'])};}}"
+                           + (f".st-key-{key} button {{background: {SURFACE} !important;}}" if on else ""))
+                stamp = pd.to_datetime(m["sent_at"]).strftime("%d %b")
+                if st.button(f"**{m['candidate']}** · {stamp}  \n{preview_}", key=key, width="stretch"):
+                    st.session_state["chat"] = (m["role_id"], m["candidate"])
+                    st.rerun()
+        st.html("<style>" + "".join(css) + "</style>")
+    if want is None:
+        right.info("No chats match.")
+        return
+    thread = msgs[(msgs["role_id"] == want[0]) & (msgs["candidate"] == want[1])]
+    first = thread.iloc[-1]
+    with right:
+        with st.container(key="chatwin"):
+            link = (f"<a href='{esc(first['profile_url'])}' target='_blank' style='color:{MUTED};font-size:.8rem;"
+                    f"margin-left:10px'>LinkedIn ↗</a>" if first["profile_url"] else "")
+            st.html(f"<div class='chathead'><div class='av' style='background:{colour_for(want[1])}'>"
+                    f"{initials(want[1])}</div><div><div class='n'>{esc(want[1])}{link}</div>"
+                    f"<div class='h'>{esc(role_label(want[0]))} · {esc(first['headline'])}</div></div>"
+                    f"<div class='r'>{pill(first['status'])}</div></div>")
+            with st.container(key="chatbody", height=520, border=False):
+                day = None
+                for _, m in thread.iterrows():
+                    t = pd.to_datetime(m["sent_at"])
+                    if t.date() != day:
+                        day = t.date()
+                        st.html(f"<div class='dayline'><span>{t:%a %d %b %Y}</span></div>")
+                    out = m["direction"] == "out"
+                    kind = KIND.get(m["kind"], m["kind"] or "") if out else ""
+                    body = esc(m["text"]).replace("\n", "<br>")
+                    st.html(f"<div class='msg {'out' if out else 'in'}'><div class='bubble'>"
+                            + (f"<div class='kind'>{kind}</div>" if kind else "")
+                            + f"{body}<div class='t'>{t:%H:%M}</div></div></div>")
+                    if out and m["sources_json"]:
+                        rec = json.loads(m["sources_json"])
+                        with st.container(key=f"rcpt_{m['id']}"):
+                            with st.popover("Receipt", icon=":material/receipt_long:"):
+                                tm = rec.get("template") or {}
+                                if tm.get("approved_by"):
+                                    st.caption(f"Template approved by {tm['approved_by']} · "
+                                               f"{tm['approved_at'][:16].replace('T', ' ')} · "
+                                               f"{tm.get('wording') or 'wording unchanged'}")
+                                st.dataframe(pd.DataFrame(rec["parts"]), hide_index=True, width="stretch")
+                                for chk in rec["checks"]:
+                                    st.markdown(f":material/check_circle: **{chk['check']}**: {chk['result']}")
+            st.html("<div class='composer'>Sent by the agent · reply on LinkedIn for anything personal</div>")
+        # open the chat at its newest message, like a chat app
+        components.html(f"""<script>/* {want[0]} {want[1]} */
+setTimeout(() => {{ const box = window.parent.document.querySelector('.st-key-chatbody');
+  if (box) [box, ...box.querySelectorAll('*')].forEach(e => {{ if (e.scrollHeight > e.clientHeight + 4)
+    e.scrollTop = e.scrollHeight; }}); }}, 250);</script>""", height=0)
 
 
-# ---------- roles and messages ----------
+# ---------- roles ----------
+def preview(body: str) -> str:
+    out = esc(body).replace("\n", "<br>")
+    return re.sub(r"\{(\w+)\}", lambda m: f"<span class='ph'>{m.group(1).replace('_', ' ')}</span>", out)
+
+
 def roles_page() -> None:
-    page_head("Roles & messages", "Approve the three messages for a role once, and the agent uses them for "
-                                  "everyone. You can also put a role on hold here.")
-    rid = st.selectbox("Role", [r["id"] for r in roles], format_func=role_label)
+    st.html("<div class='ptitle'>Roles</div>")
+    ids = [r["id"] for r in roles]
+    rid = st.session_state.get("role_pick", ids[0])
+    if rid not in ids:
+        rid = ids[0]
+    left, right = st.columns([1, 2.1], gap="medium")
+    with left:
+        css = []
+        with st.container(key="rolelist", border=False):
+            for i, r in enumerate(roles):
+                ok = tpl.approved(conn, r["id"])
+                c = counts(df_all[df_all["role_id"] == r["id"]])
+                key = f"rolepick_{i}"
+                bg, fg = CARD_COLOURS[i % 3][0], CARD_COLOURS[i % 3][1]
+                css.append(f".st-key-{key} button::before {{content: '{initials(r['title'])}'; background: {bg}; "
+                           f"color: {fg};}}" + (f".st-key-{key} button {{background: {SURFACE} !important;}}"
+                                                if r["id"] == rid else ""))
+                state = ROLE_STATUS.get(r["status"], r["status"]) if ok else "To approve"
+                if st.button(f"**{r['title']}**  \n{role_info[r['id']]['client_name']} · {state} · "
+                             f"{c['contacted']}/{r['target_count']}", key=key, width="stretch"):
+                    st.session_state["role_pick"] = r["id"]
+                    st.rerun()
+        st.html("<style>" + "".join(css) + "</style>")
+
     r = next(x for x in roles if x["id"] == rid)
     role = role_info[rid]
-    a, b = st.columns([1, 2], gap="large")
-    with a:
+    t = tpl.load_templates(conn, rid)
+    ok = tpl.approved(conn, rid)
+    c = counts(df_all[df_all["role_id"] == rid])
+    with right:
         with st.container(border=True):
-            st.markdown(f"#### {esc(r['title'])}")
-            st.caption(f"{client_of(rid)}  \n{METHOD[role['apply_method']]} · "
-                       f"{'Arabic' if role['language'] == 'ar' else 'English'} · target {r['target_count']} people")
-            new = st.segmented_control("Role status", list(ROLE_STATUS), default=r["status"],
-                                       format_func=lambda s: ROLE_STATUS[s], key=f"rs{rid}")
-            if new and new != r["status"]:
-                conn.execute("UPDATE roles SET status=? WHERE id=?", (new, rid))
-                conn.commit()
-                st.rerun()
-            st.caption("Open: new candidates every working day. On hold or Filled: no new candidates.")
-        if role["apply_method"] == "email":
-            dfr = df_all[(df_all["role_id"] == rid) & ~df_all["status"].isin(["applied", "not_interested", "found",
-                                                                                 "skipped"])]
-            with st.container(border=True):
-                st.markdown("#### Got a CV by email?")
-                if len(dfr):
-                    who = st.selectbox("From", dfr["candidate"].tolist(), key=f"ma{rid}")
-                    if st.button("Mark as applied", width="stretch", key=f"mab{rid}"):
-                        conn.execute("UPDATE role_candidates SET status='applied', closed_at=?, cv_ref='CV received by "
-                                     "email' WHERE role_id=? AND candidate_id=(SELECT id FROM candidates WHERE name=?)",
-                                     (Clock().now().isoformat(), rid, who))
-                        conn.commit()
-                        st.rerun()
+            h1, h2 = st.columns([2, 1.35], vertical_alignment="center")
+            h1.html(f"<div style='color:{HEAD};font-weight:700;font-size:1.3rem'>{esc(r['title'])}</div>"
+                    f"<div style='color:{MUTED};font-size:.85rem'>{esc(client_of(rid))} · "
+                    f"{METHOD[role['apply_method']]} · {'Arabic' if role['language'] == 'ar' else 'English'}</div>")
+            with h2:
+                new = st.segmented_control("Status", list(ROLE_STATUS), default=r["status"],
+                                           format_func=lambda s: ROLE_STATUS[s], key=f"rs{rid}",
+                                           label_visibility="collapsed")
+                if new and new != r["status"]:
+                    conn.execute("UPDATE roles SET status=? WHERE id=?", (new, rid))
+                    conn.commit()
+                    st.rerun()
+            nums = [(f"{c['contacted']}/{r['target_count']}", "Contacted"), (c["replied"], "Replied"),
+                    (c["applied"], "Applied"), (pct(c["accepted"], c["invited"]), "Accepted")]
+            for col, (v, lab) in zip(st.columns(4), nums):
+                col.html(f"<div class='num' style='padding:12px 14px'><div class='v' style='font-size:1.5rem'>{v}"
+                         f"</div><div class='l'>{lab}</div></div>")
+
+            tabs = ["Messages"] + (["CV inbox"] if role["apply_method"] == "email" else [])
+            parts = st.tabs(tabs)
+            with parts[0]:
+                x, y = st.columns([3, 1], vertical_alignment="center")
+                if ok:
+                    x.html(f"<span class='pill' style='color:#fff;background:{TEAL_STRONG}'>Approved</span>")
                 else:
-                    st.caption("Nobody is waiting.")
-    with b:
-        t = tpl.load_templates(conn, rid)
-        ok = tpl.approved(conn, rid)
-        with st.container(border=True):
-            st.markdown("#### The three messages")
-            if ok:
-                st.html(f"<span class='pill' style='color:#fff;background:{TEAL_STRONG}'>Approved</span>"
-                        f"<div class='steps'><div>The agent is using these messages. To change one, edit it and "
-                        f"press Approve again.</div></div>")
-            else:
-                st.html(f"<span class='pill' style='color:{NAVY};background:{AMBER}'>Waiting for your approval</span>"
-                        "<div class='steps'>"
-                        "<div><span class='step'>1</span><span>Read each message below.</span></div>"
-                        "<div><span class='step'>2</span><span>Change the wording if you like. Keep the words in "
-                        "{curly brackets}: the agent fills them in for each person.</span></div>"
-                        "<div><span class='step'>3</span><span>Press Approve. The agent starts in the next working "
-                        "hour.</span></div></div>")
-            edits = {kk: st.text_area(KIND.get(kk, kk), v["body"], key=f"{rid}{kk}", height=140,
-                                      help="{hook} is the one personal line, checked against the person's profile.")
-                     for kk, v in sorted(t.items(), key=lambda kv: tpl.KINDS.index(kv[0]))}
-            if st.button("Approve these messages", type="primary", key=f"ap{rid}",
-                         disabled=ok and all(edits[kk] == t[kk]["body"] for kk in t)):
-                probs = tpl.approve(conn, rid, "dashboard", Clock().now(), edits)
-                st.error("; ".join(probs)) if probs else st.rerun()
+                    x.html(f"<span class='pill' style='color:{NAVY};background:{AMBER}'>Waiting for approval</span>")
+                editing = y.toggle("Edit", key=f"edit{rid}", value=not ok)
+                kinds = sorted(t.items(), key=lambda kv: tpl.KINDS.index(kv[0]))
+                if not editing:
+                    for kk, v in kinds:
+                        st.html(f"<div class='tlabel'>{KIND.get(kk, kk)}</div>"
+                                f"<div class='tbubble'>{preview(v['body'])}</div>")
+                else:
+                    edits = {kk: st.text_area(KIND.get(kk, kk), v["body"], key=f"{rid}{kk}", height=130,
+                                              help="Words in {curly brackets} are filled in for each person.")
+                             for kk, v in kinds}
+                    if st.button("Approve messages", type="primary", key=f"ap{rid}", icon=":material/check:",
+                                 disabled=ok and all(edits[kk] == t[kk]["body"] for kk in t)):
+                        probs = tpl.approve(conn, rid, "dashboard", Clock().now(), edits)
+                        if probs:
+                            st.error("; ".join(probs))
+                        else:
+                            st.session_state.pop(f"edit{rid}", None)
+                            st.rerun()
+            if role["apply_method"] == "email":
+                with parts[1]:
+                    dfr = df_all[(df_all["role_id"] == rid) & ~df_all["status"].isin(
+                        ["applied", "not_interested", "found", "skipped"])]
+                    if len(dfr):
+                        who = st.selectbox("CV received from", dfr["candidate"].tolist(), key=f"ma{rid}")
+                        if st.button("Mark as applied", key=f"mab{rid}", type="primary"):
+                            conn.execute("UPDATE role_candidates SET status='applied', closed_at=?, cv_ref='CV "
+                                         "received by email' WHERE role_id=? AND candidate_id=(SELECT id FROM "
+                                         "candidates WHERE name=?)", (Clock().now().isoformat(), rid, who))
+                            conn.commit()
+                            st.rerun()
+                    else:
+                        st.caption("Nobody waiting.")
 
 
-# ---------- navigation ----------
+# ---------- layout ----------
 if not roles:
-    with st.sidebar:
-        sidebar_state()
-    page_head("Welcome", "There are no roles yet. Add one from the command line, or load the demo to look around.")
+    st.html("<div class='ptitle'>Welcome</div>")
     st.code("uv run python -m app.cli intake roles/senior_accountant.yaml", language="bash")
     if cfg["linkedin"]["adapter"] == "mock" and st.button("Load the demo", type="primary"):
         with st.spinner("Preparing the demo data…"):
@@ -633,16 +904,28 @@ if not roles:
         st.rerun()
     st.stop()
 
-PAGES = [
-    st.Page(home, title="Home", icon=":material/home:", default=True),
-    st.Page(candidates, title="Candidates", icon=":material/group:", url_path="candidates"),
-    st.Page(conversations, title="Conversations", icon=":material/forum:", url_path="conversations"),
-    st.Page(roles_page, title="Roles & messages", icon=":material/tune:", url_path="roles"),
-]
-nav = st.navigation(PAGES, position="hidden")
-with st.sidebar:
-    for pg in PAGES:
-        st.page_link(pg, label=pg.title + (f"  ·  {len(flags)} to do" if pg.title == "Home" and len(flags) else ""))
-    st.divider()
-    sidebar_state()
+PAGES = {
+    "home": st.Page(home, title="Home", icon=":material/home:", default=True),
+    "activity": st.Page(activity, title="Activity", icon=":material/insights:", url_path="activity"),
+    "candidates": st.Page(candidates, title="Candidates", icon=":material/group:", url_path="candidates"),
+    "conversations": st.Page(conversations, title="Conversations", icon=":material/forum:", url_path="conversations"),
+    "roles": st.Page(roles_page, title="Roles", icon=":material/work:", url_path="roles"),
+}
+nav = st.navigation(list(PAGES.values()), position="hidden")
+
+with st.container(key="topbar"):
+    cols = st.columns([1.0, .85, .95, 1.15, 1.45, .8, 1.35, .38], gap="small", vertical_alignment="center")
+    cols[0].html(f"<img class='logo' src='app/static/{'logo-white.svg' if DARK else 'logo-navy.svg'}' alt='Native'>")
+    for col, (slug, pg) in zip(cols[1:6], PAGES.items()):
+        with col, st.container(key=f"nav_{slug}"):
+            st.page_link(pg, label=pg.title + (f" ({len(flags)})" if slug == "home" and len(flags) else ""))
+    with cols[6]:
+        agent_popover()
+    with cols[7]:
+        theme_button()
+active = next(s for s, p in PAGES.items() if p.url_path == nav.url_path)
+st.html(f"<style>.st-key-nav_{active} [data-testid='stPageLink'] a {{background: {AMBER if DARK else NAVY};}}"
+        f".st-key-nav_{active} [data-testid='stPageLink'] a span, .st-key-nav_{active} [data-testid='stPageLink'] a p"
+        f" {{color: {NAVY if DARK else '#fff'} !important;}}</style>")
+limits_ring()
 nav.run()
