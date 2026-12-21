@@ -1,0 +1,802 @@
+{
+ "id": "ra5trackingdashb",
+ "name": "5. Tracking: dashboard + controls",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## 5. Tracking (step 9 + bonus)\n`/webhook/ra-dashboard?key=...` shows every role and candidate with one status, rates, the ranked list, who needs a human, and the latest messages with their check receipts.\nButtons: pause everything, role open / on hold / filled, mark a flag done. The key is `dashboard_key` in ra_settings (keeps candidate data private).",
+    "height": 190,
+    "width": 660
+   },
+   "id": "0b03a50a-79d5-4661-ad38-9f4155fcd088",
+   "name": "Note 0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -320
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "ra-dashboard",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "e3fce47f-9ae9-4d22-8ca3-506eb38d2ba8",
+   "name": "Open dashboard",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "45a32b86-bde8-4dc0-aab3-a9535f87b8cb"
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_settings"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "769a4597-f9de-4d6d-a405-c134623b773f",
+   "name": "Settings",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    220,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_roles"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "4e81e360-4b07-4e69-8a5c-4e3b532ebff7",
+   "name": "Roles",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    420,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_candidates"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "36d8b407-7c8b-4e02-b0b6-3892f13a4b57",
+   "name": "Candidates",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    620,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_messages"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "668c7036-43e1-4929-a725-1f821e0e8cd7",
+   "name": "Messages",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    820,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_actions"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "34b93921-3378-44b0-9d24-eb9feffc6ed7",
+   "name": "Actions",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1020,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// Step 9 + bonus: one status per candidate and the team's dashboard. Needs ?key=<dashboard_key from ra_settings>.\nconst q = $('Open dashboard').first().json.query || {};\nconst roles = rowsOf('Roles'), cands = rowsOf('Candidates'), msgs = rowsOf('Messages'), acts = rowsOf('Actions');\nif (!S.dashboard_key || q.key !== S.dashboard_key) return [{ json: { code: 403, html: '<h3>Add ?key=... (dashboard_key in the ra_settings table)</h3>' } }];\nconst e = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst ctl = (params, label, cls = '') => `<a class=\"btn ${cls}\" href=\"ra-control?key=${e(q.key)}&${params}\">${label}</a>`;\nconst pct = (a, b) => (b ? Math.round(100 * a / b) + '%' : '–');\nconst reached = (c, st) => ({ invited: !!c.invited_at, connected: !!c.connected_at, messaged: !!c.messaged_at, replied: !!c.replied_at, applied: c.status === 'applied' })[st];\nconst LABEL = { found: 'Found', below_threshold: 'Below 60', other_role: 'Other role', invited: 'Invited', connected: 'Connected', messaged: 'Messaged', followed_up: 'Followed up',\n  replied: 'Replied', applied: 'Applied', not_interested: 'Not interested', no_response: 'No response', withdrawn: 'Invite withdrawn' };\nconst COLOR = { applied: '#059669', replied: '#2563EB', not_interested: '#DC2626', no_response: '#6B7280', found: '#7C3AED', invited: '#D97706', connected: '#0891B2', messaged: '#4F46E5', followed_up: '#9333EA' };\nconst chip = (s) => `<span class=\"chip\" style=\"background:${COLOR[s] || '#9CA3AF'}\">${LABEL[s] || s}</span>`;\nlet roleCards = '', tables = '';\nfor (const r of roles) {\n  const cs = cands.filter(c => c.role_id === r.role_id);\n  const inv = cs.filter(c => reached(c, 'invited')).length, con = cs.filter(c => c.invited_at && c.connected_at).length;\n  const msg = cs.filter(c => reached(c, 'messaged')).length, rep = cs.filter(c => reached(c, 'replied')).length, app = cs.filter(c => reached(c, 'applied')).length;\n  const bar = (n, max) => `<div class=\"bar\"><div style=\"width:${max ? Math.min(100, Math.round(100 * n / max)) : 0}%\"></div></div>`;\n  roleCards += `<div class=\"card\"><div class=\"row\"><b>${e(r.title)}</b> <span class=\"chip\" style=\"background:${r.status === 'open' ? '#059669' : r.status === 'filled' ? '#4F46E5' : '#6B7280'}\">${e(r.status)}</span></div>\n  <div class=\"muted\">${e(r.role_id)} · apply by ${e(r.apply_method)} · ${r.approved === 'yes' ? 'templates approved by ' + e(r.approved_by) : '<b>waiting for approval</b>'}</div>\n  <table class=\"kpi\"><tr><td>Invites sent</td><td>${inv}</td><td>${bar(inv, r.target_count)}</td></tr>\n  <tr><td>Accepted</td><td>${con} (${pct(con, inv)})</td><td>${bar(con, inv)}</td></tr>\n  <tr><td>Job message sent</td><td>${msg}${msg > con ? ` (${msg - con} already connected)` : ''}</td><td>${bar(msg, inv)}</td></tr>\n  <tr><td>Replied</td><td>${rep} (${pct(rep, msg)} of messaged)</td><td>${bar(rep, msg)}</td></tr>\n  <tr><td>Applied</td><td>${app}</td><td>${bar(app, msg)}</td></tr></table>\n  <div>${ctl(`action=role&role_id=${r.role_id}&status=open`, 'Open')} ${ctl(`action=role&role_id=${r.role_id}&status=on_hold`, 'On hold')} ${ctl(`action=role&role_id=${r.role_id}&status=filled`, 'Filled')}</div></div>`;\n  const ranked = cs.slice().sort((a, b) => b.score - a.score);\n  tables += `<h3>${e(r.title)}: ranked list (${ranked.length})</h3><table class=\"list\"><tr><th>#</th><th>Name</th><th>Score</th><th>Status</th><th>Why</th><th>Scored by</th></tr>` +\n    ranked.map((c, i) => `<tr><td>${i + 1}</td><td><a href=\"${e(c.profile_url)}\" target=\"_blank\">${e(c.name)}</a><div class=\"muted\">${e(c.headline)}</div></td>\n    <td><b>${c.score}</b></td><td>${chip(c.status)}${c.needs_human === 'yes' ? ' ⚑' : ''}</td><td>${e(c.reason)}</td><td class=\"muted\">${e(c.scored_by)}</td></tr>`).join('') + '</table>';\n}\nconst flagged = cands.filter(c => c.needs_human === 'yes');\nconst human = flagged.length ? flagged.map(c => `<div class=\"card flag\"><b>${e(c.name)}</b> · ${e(c.role_id)}<br>${e(c.human_note)}\n  ${c.last_reply ? `<div class=\"quote\">“${e(c.last_reply)}”</div>` : ''}${ctl(`action=done&id=${c.id}`, 'Done')}</div>`).join('') : '<p class=\"muted\">Nothing needs a human right now.</p>';\nconst days = [...Array(7)].map((_, i) => NOW.minus({ days: 6 - i }).toISODate());\nconst activity = '<table class=\"list\"><tr><th>Day</th><th>Profiles viewed</th><th>Invites</th><th>Messages</th></tr>' + days.map(d =>\n  `<tr><td>${d}</td>${['view', 'invite', 'message'].map(k => `<td>${acts.filter(a => a.day === d && a.kind === k).length}</td>`).join('')}</tr>`).join('') + '</table>';\nconst feed = msgs.slice().sort((a, b) => b.at.localeCompare(a.at)).slice(0, 25).map(m => `<div class=\"msg ${m.direction}\"><div class=\"muted\">${e(m.name)} · ${e(m.kind)} · ${dt(m.at).toFormat('ccc d LLL HH:mm')}</div>\n  ${e(m.text).replace(/\\n/g, '<br>')}<div class=\"receipt\">${e(m.receipt)}${m.classification ? ' · ' + e(m.classification) : ''}</div></div>`).join('');\nconst today_i = acts.filter(a => a.day === today && a.kind === 'invite').length, today_m = acts.filter(a => a.day === today && a.kind === 'message').length;\nconst html = `<!doctype html><html><head><meta charset=\"utf-8\"><title>Recruiter agent</title><meta name=\"viewport\" content=\"width=device-width\">\n<style>body{font-family:system-ui,sans-serif;margin:0;background:#F5F6FA;color:#111827}header{background:linear-gradient(90deg,#4F46E5,#7C3AED);color:#fff;padding:18px 28px}\nmain{padding:20px 28px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 3px #0001}\n.row{display:flex;justify-content:space-between;align-items:center}.muted{color:#6B7280;font-size:12px}.chip{color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;white-space:nowrap}\n.bar{background:#E5E7EB;border-radius:4px;height:8px;width:120px}.bar div{background:#4F46E5;height:8px;border-radius:4px}table.kpi td{padding:3px 8px 3px 0;font-size:14px}\ntable.list{border-collapse:collapse;width:100%;background:#fff;font-size:13px}table.list td,table.list th{border-bottom:1px solid #EEE;padding:6px;text-align:left;vertical-align:top}\n.btn{display:inline-block;padding:4px 10px;border-radius:8px;background:#EEF2FF;color:#4338CA;text-decoration:none;font-size:13px;margin-top:6px}.btn.red{background:#DC2626;color:#fff}.btn.green{background:#059669;color:#fff}\n.flag{border-left:4px solid #DC2626}.quote{font-style:italic;margin:6px 0}.msg{background:#fff;border-radius:10px;padding:8px 12px;margin:6px 0;max-width:720px}.msg.in{background:#ECFDF5;margin-left:40px}\n.receipt{color:#059669;font-size:11px;margin-top:4px}h3{margin-top:26px}</style></head><body>\n<header><div class=\"row\"><div><h2 style=\"margin:0\">Recruiter agent</h2><div>Clock: ${NOW.toFormat('ccc d LLL yyyy, HH:mm')} Cairo${S.demo_clock ? ' (demo clock)' : ''} · LinkedIn: ${e(S.linkedin_mode || 'mock')}</div></div>\n<div>Agent is <b>${killed ? 'PAUSED' : 'RUNNING'}</b> ${killed ? ctl('action=kill_off', 'Resume', 'green') : ctl('action=kill_on', 'Pause everything', 'red')}</div></div>\n<div>Today: ${today_i}/${CFG.invites_per_day} invites · ${today_m}/${CFG.messages_per_day} messages · working hours Sun–Thu 09:00–18:00</div></header>\n<main><div class=\"grid\">${roleCards}</div><h3>Needs a human (${flagged.length})</h3><div class=\"grid\">${human}</div>\n<h3>Daily activity</h3>${activity}${tables}<h3>Latest messages</h3>${feed || '<p class=\"muted\">No messages yet.</p>'}</main></body></html>`;\nreturn [{ json: { code: 200, html } }];\n"
+   },
+   "id": "45acec84-f49b-40b1-a119-8784ffa9b1a0",
+   "name": "Build dashboard",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1240,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseCode": "={{ $json.code }}",
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       }
+      ]
+     }
+    }
+   },
+   "id": "dc82b140-7ecc-469a-9ede-9fddb006edeb",
+   "name": "Show page",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1460,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "ra-control",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "bd2dcbe7-bfb1-4f75-8932-87b844dbf960",
+   "name": "Control",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    400
+   ],
+   "webhookId": "df3d8a5a-4c93-42c6-95a8-cf65709b3948"
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_settings"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "153fb83e-e299-4192-a44a-1af5c5b89ffa",
+   "name": "Settings ",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    220,
+    400
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_roles"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "fb88140f-fb29-43fb-8dc8-b454a768f28d",
+   "name": "Roles ",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    420,
+    400
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings ')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// Pause / resume the agent, change a role's status, or clear a \"needs a human\" flag. Same key as the dashboard.\nconst q = $('Control').first().json.query || {};\nconst roles = rowsOf('Roles ');\nconst back = `<meta http-equiv=\"refresh\" content=\"0;url=ra-dashboard?key=${encodeURIComponent(q.key || '')}\">`;\nif (!S.dashboard_key || q.key !== S.dashboard_key) return [{ json: { _to: 'respond', code: 403, html: 'wrong key' } }];\nconst out = [];\nif (q.action === 'kill_on' || q.action === 'kill_off') out.push({ json: { _to: 'settings', id: S.id, kill_switch: q.action === 'kill_on' ? 'on' : 'off' } });\nif (q.action === 'role' && ['open', 'on_hold', 'filled'].includes(q.status)) {\n  const r = roles.find(x => x.role_id === q.role_id);\n  if (r) out.push({ json: { _to: 'role', id: r.id, status: q.status } });\n}\nif (q.action === 'done' && q.id) out.push({ json: { _to: 'cand', id: Number(q.id), needs_human: '', human_note: 'handled by the team' } });\nout.push({ json: { _to: 'respond', code: 200, html: back + 'Saved. Back to the dashboard…' } });\nreturn out;\n"
+   },
+   "id": "5b187c0c-9494-4825-b84a-ddeaafa570e1",
+   "name": "Apply control",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    640,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'settings').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "68b60165-dd5d-4590-9d3f-8b9ee68d713f",
+   "name": "→ kill switch",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_settings"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $json.id }}"
+      }
+     ]
+    }
+   },
+   "id": "a35ab9ea-1135-496b-86dc-503c6ee458b9",
+   "name": "Save: kill switch",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1100,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'role').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "09a5413c-681c-4c80-8557-561d5968ece2",
+   "name": "→ role status",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_roles"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $json.id }}"
+      }
+     ]
+    }
+   },
+   "id": "d05ce6a3-84b9-4f31-9459-d688abb5f16a",
+   "name": "Save: role status",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1100,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'cand').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "04d38814-7181-4be9-ad29-970783982742",
+   "name": "→ flag done",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    540
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_candidates"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $json.id }}"
+      }
+     ]
+    }
+   },
+   "id": "22a94a39-6b3c-427c-aec6-7f65489b5cd4",
+   "name": "Save: flag done",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1100,
+    540
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'respond').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "8e593072-5558-401d-a83b-0a7e91824e6e",
+   "name": "→ respond",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    680
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseCode": "={{ $json.code }}",
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       }
+      ]
+     }
+    }
+   },
+   "id": "e089dfb8-9ceb-4ada-a19b-b282fb5dcbb6",
+   "name": "Back to dashboard",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1100,
+    680
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "30 18 * * *"
+      }
+     ]
+    }
+   },
+   "id": "e81e8832-88ea-4362-98ca-6ff7120ef21c",
+   "name": "Daily 18:30",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    900
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_candidates"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "128aa61d-60ff-4205-b0de-17953244713f",
+   "name": "All candidates",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    220,
+    900
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// One row per candidate and role, ranked. The full profile stays in n8n.\nreturn $input.all().map(i => i.json).filter(c => c.id).sort((a, b) => a.role_id.localeCompare(b.role_id) || b.score - a.score)\n  .map(c => ({ json: { key: `${c.role_id}|${c.public_id}`, role: c.role_id, name: c.name, headline: c.headline, score: c.score, reason: c.reason,\n    status: c.status, needs_human: c.needs_human, invited: c.invited_at, connected: c.connected_at, messaged: c.messaged_at, replied: c.replied_at, linkedin: c.profile_url } }));"
+   },
+   "id": "9bf38b3e-ca79-429d-a487-c23c4f5f26fe",
+   "name": "Rows for the sheet",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    900
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "appendOrUpdate",
+    "documentId": {
+     "__rl": true,
+     "mode": "url",
+     "value": ""
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Candidates"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "key"
+     ],
+     "schema": []
+    },
+    "options": {}
+   },
+   "id": "1855d72c-3600-4999-b634-575229f24600",
+   "name": "Google Sheet (off)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    660,
+    900
+   ],
+   "disabled": true
+  },
+  {
+   "parameters": {
+    "content": "### Google Sheet (optional, off)\nConnect a Google account, paste the sheet URL, enable the node.",
+    "height": 120,
+    "width": 320,
+    "color": 4
+   },
+   "id": "082506fa-9c7a-408d-97f1-58d3a2c53848",
+   "name": "Note 25",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    600,
+    1040
+   ]
+  }
+ ],
+ "connections": {
+  "Open dashboard": {
+   "main": [
+    [
+     {
+      "node": "Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Settings": {
+   "main": [
+    [
+     {
+      "node": "Roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Roles": {
+   "main": [
+    [
+     {
+      "node": "Candidates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Candidates": {
+   "main": [
+    [
+     {
+      "node": "Messages",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Messages": {
+   "main": [
+    [
+     {
+      "node": "Actions",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Actions": {
+   "main": [
+    [
+     {
+      "node": "Build dashboard",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build dashboard": {
+   "main": [
+    [
+     {
+      "node": "Show page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Control": {
+   "main": [
+    [
+     {
+      "node": "Settings ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Settings ": {
+   "main": [
+    [
+     {
+      "node": "Roles ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Roles ": {
+   "main": [
+    [
+     {
+      "node": "Apply control",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Apply control": {
+   "main": [
+    [
+     {
+      "node": "→ kill switch",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "→ role status",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "→ flag done",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "→ respond",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ kill switch": {
+   "main": [
+    [
+     {
+      "node": "Save: kill switch",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ role status": {
+   "main": [
+    [
+     {
+      "node": "Save: role status",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ flag done": {
+   "main": [
+    [
+     {
+      "node": "Save: flag done",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ respond": {
+   "main": [
+    [
+     {
+      "node": "Back to dashboard",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Daily 18:30": {
+   "main": [
+    [
+     {
+      "node": "All candidates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "All candidates": {
+   "main": [
+    [
+     {
+      "node": "Rows for the sheet",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Rows for the sheet": {
+   "main": [
+    [
+     {
+      "node": "Google Sheet (off)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "saveManualExecutions": true
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ },
+ "tags": []
+}
