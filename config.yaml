@@ -1,5 +1,5 @@
 linkedin:
-  adapter: mock            # mock | unipile
+  adapter: mock            # mock | unipile | selfhosted (free, see README)
   dry_run: true            # log actions, never send
   allowlist_mode: true     # only message consenting test profiles
   note_char_limit: 200

@@ -7,7 +7,8 @@ connection request, job message, follow-up, reply handling and tracking. The onl
 the three message templates once per role.
 
 It runs fully offline against a mock LinkedIn of 32 fictional profiles, so the whole flow can be shown
-without touching real people. When you're ready, it can switch to a real test account through Unipile.
+without touching real people. When you're ready, it can switch to a real test account, either for free through the open-source `linkedin-api` library or through
+Unipile's paid API.
 
 | Document | What it covers |
 |---|---|
@@ -85,7 +86,7 @@ uv run python -m app.cli pool
 | `export` | Write the tracking sheet as CSV, and push it to Google Sheets if enabled |
 | `pool [--prune]` | Talent pool size and retention |
 | `forget <person>` | Delete a person everywhere and never contact them again |
-| `webhook` | Receive Unipile webhooks (accepted invites, new messages) |
+| `webhook` | Receive Unipile webhooks (accepted invites, new messages); the free library polls instead |
 
 Add `--offline` before any command to skip the AI.
 
@@ -94,16 +95,34 @@ Add `--offline` before any command to skip the AI.
 Only use a dedicated test account and a few consenting test profiles. Never run mass outreach to real
 candidates.
 
-1. Create a Unipile account (7-day free trial), connect the LinkedIn test account, and put `UNIPILE_DSN`
-   and `UNIPILE_API_KEY` in `.env`.
+There are two ways to connect the test account. The agent's workflow, caps and pacing are the same for both.
+
+| | Free library (`selfhosted`) | Unipile (`unipile`) |
+|---|---|---|
+| Cost | $0 | €49 a month minimum (about $55), 7-day trial |
+| Login | the account's `li_at` and `JSESSIONID` browser cookies | Unipile connects the account for you |
+| Accepts and replies | polled on each run (read-only calls) | webhooks |
+| Withdrawing old invites | not supported, do it by hand on LinkedIn | automatic |
+| Risk | higher: it calls LinkedIn's private web endpoints directly, which breaks LinkedIn's user agreement, can stop working when LinkedIn changes them, and raises the chance of a restriction | lower, but any automation is against LinkedIn's terms |
+
+1. Pick one:
+   - **Free:** `uv sync --extra selfhosted`, log in to the test account in a browser, and copy the `li_at` and
+     `JSESSIONID` cookies into `.env` as `LINKEDIN_LI_AT` and `LINKEDIN_JSESSIONID`. The cookie expires when
+     you log out, so log in again and update `.env` if runs start failing.
+   - **Unipile:** create a Unipile account, connect the LinkedIn test account, and put `UNIPILE_DSN` and
+     `UNIPILE_API_KEY` in `.env`.
 2. `cp allowlist.example.yaml allowlist.yaml` and list the public ids of the consenting test profiles.
 3. Create `config.local.yaml` (gitignored) with:
    ```yaml
    linkedin:
-     adapter: unipile
+     adapter: selfhosted     # or unipile
      dry_run: false          # true = log every action but send nothing
      allowlist_mode: true    # only the profiles in allowlist.yaml can be contacted
-     account_id: <your Unipile account id>
+     account_id: <your Unipile account id, or any name for the free library>
+     selfhosted:             # free library only, all optional
+       regions: {Cairo: "<geo id>"}    # location name -> geo id (the geoUrn number in a LinkedIn people-search URL)
+       accept_checks_per_run: 20       # invited people checked for an accept per run
+       conversations_per_run: 20       # newest conversations read per run
    ```
 4. `uv run python -m app.cli run`, then check `status` and the dashboard.
 
@@ -146,7 +165,7 @@ app/
   receipts.py       message receipts
   sheets.py         CSV / Google Sheets export
   llm.py            Gemini wrapper: JSON schema, retries, rule fallback
-  adapters/         mock LinkedIn and Unipile
+  adapters/         mock LinkedIn, free self-hosted library, Unipile
   prompts/          system prompts
 roles/              one YAML file per role (the intake form)
 fixtures/           32 fictional LinkedIn profiles
