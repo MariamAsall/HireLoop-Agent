@@ -589,24 +589,28 @@ def period_name(t: pd.Timestamp, by: str) -> str:
 # ---------- cost model (numbers from docs/cost_estimate.md, prices checked 20 Dec 2026) ----------
 # For 50 candidates the agent makes ~255k input and ~97k output tokens; ~4k/2k of that is per role (intake and
 # templates), the rest grows with the number of candidates. One LinkedIn sender account carries ~300 invites a
-# month; its fixed cost (Sales Navigator yearly + Unipile minimum) is ~$145 a month.
+# month. Its fixed cost is the Sales Navigator seat (~$90 a month yearly, for invitation notes) plus the
+# LinkedIn connection: $0 with the free self-hosted library, ~$55 a month with Unipile.
 COST_SIZES = [10, 50, 100, 500]
 TOKENS_FIXED = (4_000, 2_000)
 TOKENS_PER_CANDIDATE = ((255_000 - 4_000) / 50, (97_000 - 2_000) / 50)
 MODELS = {"Gemini Flash": (1.50, 9.00), "Gemini Flash-Lite": (0.25, 1.50)}
-ACCOUNT_MONTHLY, INVITES_PER_MONTH = 145.0, 300
+SEAT_MONTHLY, INVITES_PER_MONTH = 90.0, 300
+CONNECTIONS = {"Free library": 0.0, "Unipile": 55.0}
+TOOLS = "LinkedIn tools"
 
 
-def cost_rows(model: str) -> pd.DataFrame:
+def cost_rows(model: str, connection: str = "Free library") -> pd.DataFrame:
     price_in, price_out = MODELS[model]
+    account_monthly = SEAT_MONTHLY + CONNECTIONS[connection]
     rows = []
     for n in COST_SIZES:
         tin = TOKENS_FIXED[0] + TOKENS_PER_CANDIDATE[0] * n
         tout = TOKENS_FIXED[1] + TOKENS_PER_CANDIDATE[1] * n
         ai = tin / 1e6 * price_in + tout / 1e6 * price_out
-        tools = ACCOUNT_MONTHLY * n / INVITES_PER_MONTH
+        tools = account_monthly * n / INVITES_PER_MONTH
         months = n / INVITES_PER_MONTH
-        rows.append({"Candidates": n, "AI": ai, "LinkedIn + Unipile": tools, "Total": ai + tools,
+        rows.append({"Candidates": n, "AI": ai, TOOLS: tools, "Total": ai + tools,
                      "Per candidate": (ai + tools) / n,
                      "Time on one account": f"{max(1, round(months * 22))} working days" if months < 1
                      else f"{months:.1f} months"})
@@ -733,32 +737,39 @@ def dashboard_page() -> None:
             st.dataframe(out.drop(columns="period").rename(columns=NAMES), hide_index=True, width="stretch")
 
     heading("Cost estimate per role", "AI + LinkedIn tools")
-    model = st.segmented_control("Model", list(MODELS), default="Gemini Flash", key="cost_model",
-                                 label_visibility="collapsed") or "Gemini Flash"
-    cr = cost_rows(model)
+    m, c = st.columns([1, 1])
+    with m:
+        model = st.segmented_control("AI model", list(MODELS), default="Gemini Flash", key="cost_model") or "Gemini Flash"
+    with c:
+        default_conn = "Unipile" if cfg["linkedin"]["adapter"] == "unipile" else "Free library"
+        connection = st.segmented_control("LinkedIn connection", list(CONNECTIONS), default=default_conn,
+                                          key="cost_conn") or default_conn
+    cr = cost_rows(model, connection)
     k = st.columns(len(COST_SIZES))
     for col, (_, row) in zip(k, cr.iterrows()):
         stat(col, f"${row['Total']:,.0f}" if row["Total"] >= 10 else f"${row['Total']:,.2f}",
-             f"{row['Candidates']} candidates", f"AI ${row['AI']:,.2f} · tools ${row['LinkedIn + Unipile']:,.0f}")
+             f"{row['Candidates']} candidates", f"AI ${row['AI']:,.2f} · tools ${row[TOOLS]:,.0f}")
     a, b = st.columns([1.2, 1])
     with a, st.container(border=True):
-        long = cr.melt(id_vars="Candidates", value_vars=["AI", "LinkedIn + Unipile"], var_name="part", value_name="usd")
+        long = cr.melt(id_vars="Candidates", value_vars=["AI", TOOLS], var_name="part", value_name="usd")
         long["size"] = long["Candidates"].astype(str)
         ch = alt.Chart(long).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=46).encode(
             x=alt.X("size:N", sort=[str(n) for n in COST_SIZES], title="Candidates", axis=alt.Axis(labelAngle=0)),
             y=alt.Y("usd:Q", title=None, axis=alt.Axis(format="$,.0f")),
-            color=alt.Color("part:N", title=None, scale=alt.Scale(domain=["AI", "LinkedIn + Unipile"],
+            color=alt.Color("part:N", title=None, scale=alt.Scale(domain=["AI", TOOLS],
                                                                   range=[AMBER, main]),
                             legend=alt.Legend(orient="top", labelColor=TEXT)),
             tooltip=["size", "part", alt.Tooltip("usd:Q", format="$,.2f")])
         st.altair_chart(chart_cfg(ch, 260), width="stretch")
     with b:
         show = cr.copy()
-        for col in ("AI", "LinkedIn + Unipile", "Total", "Per candidate"):
+        for col in ("AI", TOOLS, "Total", "Per candidate"):
             show[col] = show[col].map(lambda v: f"${v:,.2f}")
         st.dataframe(show, hide_index=True, width="stretch")
-        st.caption("One sender account (Sales Navigator yearly + Unipile) ≈ $145 a month for ~300 invites. "
-                   "Gemini free tier = $0 AI. Details in docs/cost_estimate.md.")
+        monthly = SEAT_MONTHLY + CONNECTIONS[connection]
+        st.caption(f"One sender account ≈ ${monthly:,.0f} a month for ~300 invites "
+                   + ("(Sales Navigator $90 + Unipile $55). " if CONNECTIONS[connection] else "(Sales Navigator only). ")
+                   + "Gemini free tier = $0 AI. Details in docs/cost_estimate.md.")
 
 
 # ---------- export ----------

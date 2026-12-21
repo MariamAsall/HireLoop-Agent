@@ -3,6 +3,7 @@
 Prices were checked on 20 December 2026. They change often, so check again before quoting a client.
 Sources: [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing),
 [Unipile pricing](https://www.unipile.com/pricing-api/),
+[linkedin-api (free, MIT)](https://github.com/tomquirk/linkedin-api),
 [Sales Navigator pricing](https://salesmotion.io/blog/linkedin-sales-navigator-pricing).
 
 ## 1. AI calls for one role
@@ -36,7 +37,8 @@ was not listed there when this was written. If a role uses the rule fallback for
 | Item | Price | Per role |
 |---|---|---|
 | LinkedIn Sales Navigator Core for the sender account (needed for invitation notes; see assumption 3) | $119.99 a month, or $89.99 a month billed yearly | see below |
-| Unipile API | €49 a month minimum (covers up to 10 accounts), then about €5 per account; 7-day free trial | see below |
+| LinkedIn connection, free option: the open-source `linkedin-api` library (`adapter: selfhosted`) | $0. Higher account risk, see the README | $0 |
+| LinkedIn connection, paid option: Unipile API (`adapter: unipile`) | €49 a month minimum (covers up to 10 accounts), then about €5 per account; 7-day free trial | see below |
 | Hosting | runs on any laptop or the smallest VM; SQLite, no database server | $0–5 a month |
 | Google Sheets, Streamlit, Python libraries | free | $0 |
 
@@ -49,12 +51,16 @@ already connections need no invitation at all, so the real number is higher once
 
 | | Monthly fixed cost | Roles per month | Fixed cost per role | AI per role | **Total per role** |
 |---|---|---|---|---|---|
-| Prototype (free tiers, Unipile trial) | $0 | — | $0 | $0 | **$0** |
+| Prototype (free tiers, free library or Unipile trial) | $0 | — | $0 | $0 | **$0** |
+| One account, Sales Navigator yearly + free library | ≈ $90 | 6 | ≈ $15 | ≈ $1.25 | **≈ $16** |
+| One account, Sales Navigator monthly + free library | ≈ $120 | 6 | ≈ $20 | ≈ $1.25 | **≈ $21** |
 | One account, Sales Navigator yearly + Unipile minimum | ≈ $90 + ≈ $55 = $145 | 6 | ≈ $24 | ≈ $1.25 | **≈ $25** |
 | One account, Sales Navigator monthly + Unipile minimum | ≈ $120 + ≈ $55 = $175 | 6 | ≈ $29 | ≈ $1.25 | **≈ $30** |
 | Five accounts on the same Unipile plan | ≈ 5 × $90 + $55 = $505 | 30 | ≈ $17 | ≈ $1.25 | **≈ $18** |
 
 So the AI is a small part of the cost: about $1 to $3 per role on paid tiers. The real costs are the
-LinkedIn seat and the API, and they get cheaper per role as more roles share the same accounts. Compared
+LinkedIn seat and the API, and they get cheaper per role as more roles share the same accounts. The free
+library removes the API line completely (about $9 less per role on one account), at the price of a higher
+risk to the sender account. Compared
 with a recruiter spending several hours sourcing and messaging 50 people by hand, the agent costs well
 under one hour of recruiter time per role.
