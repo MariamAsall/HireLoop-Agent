@@ -1,25 +1,31 @@
 [theme]
-base = "light"
-primaryColor = "#0A335B"
-backgroundColor = "#F9F9FB"
-secondaryBackgroundColor = "#F4F4F4"
-textColor = "#26385B"
-linkColor = "#1F6F86"
-borderColor = "#DEE2E6"
 font = "Montserrat:https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap"
 headingFont = "Montserrat:https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap"
 headingFontWeights = [700, 700, 600, 600, 600, 600]
 baseRadius = "12px"
 buttonRadius = "9999px"
 showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#0A335B"
+backgroundColor = "#F9F9FB"
+secondaryBackgroundColor = "#F1F3F6"
+textColor = "#26385B"
+linkColor = "#1F6F86"
+borderColor = "#DEE2E6"
 chartCategoricalColors = ["#0A335B", "#5FA9C0", "#FBB400"]
 
-[theme.sidebar]
-backgroundColor = "#0A335B"
-secondaryBackgroundColor = "#14426F"
-textColor = "#FFFFFF"
+[theme.dark]
 primaryColor = "#FBB400"
-borderColor = "#2A5580"
+backgroundColor = "#0B1626"
+secondaryBackgroundColor = "#14263D"
+textColor = "#E6ECF3"
+linkColor = "#7CC3D8"
+borderColor = "#24394F"
+chartCategoricalColors = ["#7FA6CC", "#5FA9C0", "#FBB400"]
+
+[server]
+enableStaticServing = true
 
 [client]
 toolbarMode = "minimal"
