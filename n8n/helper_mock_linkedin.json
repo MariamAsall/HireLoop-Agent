@@ -1,0 +1,247 @@
+{
+ "id": "rahelpermocklink",
+ "name": "Demo helper: mock LinkedIn people",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Demo helper: the people on the other side\n32 fictional profiles with a persona (accepts? replies what? after how long?). Sends events to workflow 3's webhook exactly as Unipile would. Not needed live.",
+    "height": 150,
+    "width": 560,
+    "color": 6
+   },
+   "id": "c70552eb-7524-46ae-afe4-eadeda9aa8c7",
+   "name": "Note 0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -260
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "ra-mock-tick",
+    "responseMode": "lastNode",
+    "options": {},
+    "responseData": "noData"
+   },
+   "id": "8da43809-8fd1-4ab0-b8a7-e2919aeb76e7",
+   "name": "Tick (webhook)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "feb413a6-2dab-4749-8b8a-3122a1ef47ce"
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_settings"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "b68ba29b-18f5-4bb2-a59f-e9c980617a2c",
+   "name": "Settings",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    220,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_candidates"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "da0ddc58-4e01-4efa-beca-fea62ce57b45",
+   "name": "Candidates",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    420,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_messages"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "d5aeabb2-9262-4570-b3a5-0147b7d3e4a3",
+   "name": "Messages",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    620,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// DEMO ONLY: plays the people on the other side. Fictional personas accept after 10 hours, reply after their delay,\n// and those who said they'd apply do so through the link 6 hours later. Events go to workflow 3's webhook,\n// exactly like Unipile would send them live.\nconst cands = rowsOf('Candidates'), msgs = rowsOf('Messages');\nconst PERSONAS = {\"mariam-fathy\": {\"accepts\": true, \"reply\": \"interested\", \"reply_delay_hours\": 20}, \"omar-khalil\": {\"accepts\": true, \"reply\": \"question:Is the role remote or on site?\", \"reply_delay_hours\": 20}, \"nour-hassan\": {\"accepts\": true, \"reply\": \"cv\", \"reply_delay_hours\": 20}, \"youssef-adel\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"salma-mostafa\": {\"accepts\": true, \"reply\": \"not_interested\", \"reply_delay_hours\": 20}, \"karim-samir\": {\"accepts\": true, \"reply\": \"interested\", \"reply_delay_hours\": 20}, \"hana-ibrahim\": {\"accepts\": false, \"reply\": null, \"reply_delay_hours\": 20}, \"ahmed-tarek\": {\"accepts\": true, \"reply\": \"question:What is the salary range?\", \"reply_delay_hours\": 20}, \"dina-wael\": {\"accepts\": true, \"reply\": \"interested\", \"reply_delay_hours\": 20}, \"mohamed-farouk\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"laila-sherif\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"tamer-nabil\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"rana-gamal\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"sherif-hamdy\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"aya-mahmoud\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"mostafa-lotfy\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"ali-sayed\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"heba-fouad\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"ramy-ezzat\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"nada-kamal\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"waleed-hosny\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"ingy-ragab\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"bassem-atef\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"yasmin-helmy\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"farida-osman\": {\"accepts\": true, \"reply\": \"interested\", \"reply_delay_hours\": 20}, \"hazem-reda\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"malak-zaki\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"seif-anwar\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"reem-nagy\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}, \"test-profileone\": {\"accepts\": true, \"reply\": \"question:What are the working hours?\", \"reply_delay_hours\": 4}, \"test-profiletwo\": {\"accepts\": true, \"reply\": \"cv\", \"reply_delay_hours\": 6}, \"test-profilethree\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}};\nconst REPLIES = { interested: \"Hi, thanks for reaching out! Sounds interesting, I'd like to apply.\",\n  not_interested: \"Thanks for thinking of me, but I'm not looking for a change right now.\", cv: 'Thanks! Here is my CV.' };\nconst events = [];\nfor (const c of cands) {\n  const m = PERSONAS[c.public_id]; if (!m) continue;\n  if (c.status === 'invited' && m.accepts && NOW >= dt(c.invited_at).plus({ hours: 10 })) { events.push({ type: 'accepted', public_id: c.public_id }); continue; }\n  if (!['messaged', 'followed_up', 'replied'].includes(c.status)) continue;\n  const th = msgs.filter(x => x.role_id === c.role_id && x.public_id === c.public_id && x.kind !== 'connection').sort((a, b) => a.at.localeCompare(b.at));\n  const outs = th.filter(x => x.direction === 'out'), ins = th.filter(x => x.direction === 'in');\n  if (!outs.length) continue;\n  const last = th[th.length - 1], lastOut = outs[outs.length - 1];\n  const due = NOW >= dt(lastOut.at).plus({ hours: m.reply_delay_hours || 20 });\n  let text = null, attachments = [];\n  if (ins.length === 0 && m.reply && due) {\n    if (m.reply.startsWith('question:')) text = m.reply.slice(9);\n    else if (m.reply === 'cv') { text = REPLIES.cv; attachments = [`cv_${c.public_id}.pdf`]; }\n    else text = REPLIES[m.reply];\n  } else if (ins.length === 1 && m.reply?.startsWith('question:') && last.direction === 'out' && last.kind === 'answer' && due) text = \"Great, thanks. I'll apply.\";\n  if (text) { events.push({ type: 'message', public_id: c.public_id, text, attachments }); continue; }\n  if (c.status === 'replied' && last.direction === 'in' && /apply/i.test(last.text) && NOW >= dt(last.at).plus({ hours: 6 }))\n    events.push({ type: 'applied', public_id: c.public_id, role_id: c.role_id });\n}\nreturn events.length ? events.map(e => ({ json: { event: e } })) : [{ json: { event: null } }];\n"
+   },
+   "id": "64cd02e3-1daa-4fc4-a8b5-5dcb19a206b0",
+   "name": "Simulate people",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    860,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json.event);"
+   },
+   "id": "cf625102-f62a-4c3a-9dd4-a1bf96cfd988",
+   "name": "Only real events",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1080,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.base_url }}/webhook/ra-events",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.event) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 10
+      }
+     },
+     "timeout": 60000
+    }
+   },
+   "id": "2bd86fb5-ec7b-4a30-ad67-ac5d038181d9",
+   "name": "Send event to workflow 3",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1300,
+    0
+   ],
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Tick (webhook)": {
+   "main": [
+    [
+     {
+      "node": "Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Settings": {
+   "main": [
+    [
+     {
+      "node": "Candidates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Candidates": {
+   "main": [
+    [
+     {
+      "node": "Messages",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Messages": {
+   "main": [
+    [
+     {
+      "node": "Simulate people",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Simulate people": {
+   "main": [
+    [
+     {
+      "node": "Only real events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Only real events": {
+   "main": [
+    [
+     {
+      "node": "Send event to workflow 3",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "saveManualExecutions": true
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ },
+ "tags": []
+}
