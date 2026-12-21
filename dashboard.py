@@ -11,7 +11,6 @@ This file only reads and shows data. Every write goes through the same calls as 
 """
 import html
 import json
-import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -55,19 +54,58 @@ def has_roles() -> bool:
         return c.execute("SELECT COUNT(*) FROM roles").fetchone()[0] > 0
     except Exception:
         return False
+    finally:
+        c.close()
 
 
 def load_demo() -> None:
-    root = Path(__file__).parent
-    for step in DEMO_STEPS:
-        subprocess.run([sys.executable, "-m", "app.cli", *step], cwd=root, check=True, capture_output=True,
-                       input="y\n", text=True)
+    """Run the README's offline demo in this process, once at a time.
+
+    A file lock keeps two visitors (or two server processes) from building the demo at the same time; whoever gets
+    the lock second finds the roles already there and does nothing. Output goes to the logs, not the page.
+    """
+    import contextlib
+    import fcntl
+    import io
+    import traceback
+
+    from app import cli
+
+    lock_path = Path(cfg["storage"]["db_path"]).parent.parent / ".demo.lock"
+    with open(lock_path, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            if has_roles():
+                return
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                try:
+                    for step in DEMO_STEPS:
+                        cli.main(step)
+                except BaseException:
+                    traceback.print_exc()
+                    print(out.getvalue(), file=sys.__stderr__)
+                    raise
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
+@st.cache_resource(show_spinner=False)
+def demo_ready() -> bool:
+    """Build the demo once per server process; every session after that reuses the result."""
+    load_demo()
+    return True
 
 
 on_cloud = Path(__file__).resolve().parts[1:3] == ("mount", "src")
 if on_cloud and cfg["linkedin"]["adapter"] == "mock" and not has_roles():
     with st.spinner("Preparing the demo data…"):
-        load_demo()
+        try:
+            demo_ready()
+        except BaseException:
+            demo_ready.clear()
+            st.error("The demo data could not be prepared. Please refresh the page in a minute.")
+            st.stop()
 
 conn = connect(cfg["storage"]["db_path"])
 account = cfg["linkedin"]["account_id"]
