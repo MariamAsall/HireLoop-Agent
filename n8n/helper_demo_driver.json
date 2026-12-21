@@ -1,0 +1,546 @@
+{
+ "id": "rahelperdemodriv",
+ "name": "Demo helper: run 12 days in 2 minutes",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Demo driver\nClears candidates, messages and actions, then moves a fake clock through 12 days (4 ticks a day). Each tick runs: sourcing (2) → mock people → job messages + follow-ups (4). Replies go through workflow 3.\nThen open the dashboard. Afterwards set `demo_clock` empty in ra_settings to use the real time.",
+    "height": 180,
+    "width": 620,
+    "color": 6
+   },
+   "id": "343ccf0b-104a-4d80-b70e-89ffe1bfca11",
+   "name": "Note 0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -280
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "14822166-af6f-4ced-a9b0-4fb0a2ba17a3",
+   "name": "Run the demo",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_settings"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "053cb507-68d6-40d4-96e3-175380facc4d",
+   "name": "Settings",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    200,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "table",
+    "operation": "clear",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_candidates"
+    }
+   },
+   "id": "b308d44f-e341-487f-8523-b2bb4667dfd4",
+   "name": "Clear candidates",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    400,
+    0
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "resource": "table",
+    "operation": "clear",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_messages"
+    }
+   },
+   "id": "0a1f154f-3061-4aca-bbd0-fa83406fec8d",
+   "name": "Clear messages",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    600,
+    0
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "resource": "table",
+    "operation": "clear",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_actions"
+    }
+   },
+   "id": "9c872415-af1a-4eb7-9047-0fdfdbeee214",
+   "name": "Clear actions",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    800,
+    0
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_roles"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "6429478a-5f1a-4f31-b685-ff1b186f6acb",
+   "name": "Roles",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1000,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json.id).map(i => ({ json: { id: i.json.id, last_sourced: '' } }));"
+   },
+   "id": "63670b28-6751-41d4-bbbd-51e5880026b5",
+   "name": "Roles: search again",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_roles"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $json.id }}"
+      }
+     ]
+    }
+   },
+   "id": "6f3e7850-931c-4941-b882-273618faf3d2",
+   "name": "Save: roles",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1400,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// DEMO ONLY: a fake clock. 12 days from next Sunday, 4 ticks a day (9:00, 12:00, 15:00 and 21:00 Cairo).\n// Each tick: set the clock, run sourcing (2), let the mock people act (helper), then messages and follow-ups (4).\nlet d = DateTime.now().setZone(TZ).startOf('day');\nwhile (d.weekday !== 7) d = d.plus({ days: 1 });\nconst ticks = [];\nfor (let i = 0; i < 12; i++) for (const h of [9, 12, 15, 21]) ticks.push({ json: { demo_clock: iso(d.plus({ days: i, hours: h })), tick_hours: 3 } });\nreturn ticks;\n"
+   },
+   "id": "001fbd1d-026b-44a4-b1bb-ef135ca6c29b",
+   "name": "12 days of ticks",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1600,
+    0
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "options": {}
+   },
+   "id": "57b44190-debd-46c1-be7e-2cae1b770f8c",
+   "name": "Each tick",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    1820,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_settings"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Settings').first().json.id }}"
+      }
+     ]
+    }
+   },
+   "id": "49986e4e-6e09-4106-914b-8ae3902272ef",
+   "name": "Set the clock",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2060,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.base_url }}/webhook/ra-sourcing",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "f2fd9f4c-db65-44b7-bc2a-444f15bc28f3",
+   "name": "Run 2: sourcing + invites",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2280,
+    160
+   ],
+   "onError": "continueRegularOutput",
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.base_url }}/webhook/ra-mock-tick",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "001ce14a-89b0-4b0f-84ef-fd5b830c466c",
+   "name": "Run mock people",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2500,
+    160
+   ],
+   "onError": "continueRegularOutput",
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.base_url }}/webhook/ra-followups",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "0b8b0fd8-a18d-42bd-97f7-b3d31016345b",
+   "name": "Run 4: messages + follow-ups",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2720,
+    160
+   ],
+   "onError": "continueRegularOutput",
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_candidates"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "c61b3814-e4b9-416f-9552-5426f6b70279",
+   "name": "Final candidates",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2060,
+    -160
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst by = {};\nfor (const r of rows) { by[r.role_id] = by[r.role_id] || {}; by[r.role_id][r.status] = (by[r.role_id][r.status] || 0) + 1; }\nconst S = $('Settings').first().json;\nreturn [{ json: { statuses_per_role: by, flagged_for_a_human: rows.filter(r => r.needs_human === 'yes').map(r => `${r.name}: ${r.human_note}`),\n  dashboard: `${S.base_url}/webhook/ra-dashboard?key=${S.dashboard_key}` } }];"
+   },
+   "id": "5385e1c6-66db-4529-ae3b-6972c069a8bd",
+   "name": "Result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2280,
+    -160
+   ]
+  }
+ ],
+ "connections": {
+  "Run the demo": {
+   "main": [
+    [
+     {
+      "node": "Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Settings": {
+   "main": [
+    [
+     {
+      "node": "Clear candidates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Clear candidates": {
+   "main": [
+    [
+     {
+      "node": "Clear messages",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Clear messages": {
+   "main": [
+    [
+     {
+      "node": "Clear actions",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Clear actions": {
+   "main": [
+    [
+     {
+      "node": "Roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Roles": {
+   "main": [
+    [
+     {
+      "node": "Roles: search again",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Roles: search again": {
+   "main": [
+    [
+     {
+      "node": "Save: roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Save: roles": {
+   "main": [
+    [
+     {
+      "node": "12 days of ticks",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "12 days of ticks": {
+   "main": [
+    [
+     {
+      "node": "Each tick",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Each tick": {
+   "main": [
+    [
+     {
+      "node": "Final candidates",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Set the clock",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Set the clock": {
+   "main": [
+    [
+     {
+      "node": "Run 2: sourcing + invites",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Run 2: sourcing + invites": {
+   "main": [
+    [
+     {
+      "node": "Run mock people",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Run mock people": {
+   "main": [
+    [
+     {
+      "node": "Run 4: messages + follow-ups",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Run 4: messages + follow-ups": {
+   "main": [
+    [
+     {
+      "node": "Each tick",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Final candidates": {
+   "main": [
+    [
+     {
+      "node": "Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "saveManualExecutions": true
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ },
+ "tags": []
+}

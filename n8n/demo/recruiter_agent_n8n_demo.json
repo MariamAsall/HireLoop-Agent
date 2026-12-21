@@ -1,0 +1,485 @@
+{
+ "name": "Recruiter agent - n8n demo",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Recruiter agent: n8n demo\nSteps 1 to 5 of the brief on fictional profiles.\n**Run:** click *Execute workflow*. No key needed: scoring falls back to rules.\n**With Gemini:** add a *Header Auth* credential (name `x-goog-api-key`, value = your key) on the Gemini node.",
+    "height": 180,
+    "width": 520
+   },
+   "id": "1a1f055a-aaa8-4eed-bc35-0e7083055b20",
+   "name": "Note 0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "### Same rules as the Python agent\n- AI gives yes/no/unknown, **code** computes the score\n- must-haves 60, nice-to-haves 30, target 10, failed must-have caps at 40\n- AI writes only the `{hook}` line; code checks it",
+    "height": 180,
+    "width": 520,
+    "color": 5
+   },
+   "id": "e49ba53c-7e01-4c6a-959c-aaa5269b5018",
+   "name": "Note 1",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    700,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "### Live outreach (off)\nDisabled on purpose: the demo never contacts anyone. Enable with Unipile keys and an allowlist of consenting test profiles.",
+    "height": 180,
+    "width": 420,
+    "color": 3
+   },
+   "id": "ed4e30d4-6c97-4ca5-a89c-a70b9e2dec30",
+   "name": "Note 2",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2000,
+    -260
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "c4d50c8d-0365-4312-9410-f299da20963e",
+   "name": "Run demo",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 9-17 * * 0-4"
+      }
+     ]
+    }
+   },
+   "id": "ff0bb2c6-4ff5-47c8-bfbb-909cc4047667",
+   "name": "Every hour, Sun-Thu 9-18 Cairo",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    300
+   ],
+   "disabled": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 1: the intake form, as data. In the full version this comes from an n8n Form or a Google Sheet.\nreturn [{ json: {\n  role_id: 'nile-senior-accountant',\n  title: 'Senior Accountant',\n  city: 'Cairo',\n  client_name: 'Nile Harvest Foods',            // confidential: never named in messages\n  sister_companies: ['Delta Dairy Co', 'Nile Harvest Logistics'],\n  company_description: 'a leading FMCG manufacturer in Egypt',\n  must_haves: ['4 to 6 years of accounting experience', 'Accounting or commerce degree', 'Based in Cairo or Giza'],\n  nice_to_haves: ['Big 4 experience', 'CMA or CPA (or in progress)', 'SAP or Oracle ERP', 'IFRS reporting'],\n  targets: ['Big 4 firms', 'FMCG', 'banks'],\n  min_score: 60,\n  note_limit: 200,\n  model: 'gemini-3.8-flash',\n  connection_template: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n}}];"
+   },
+   "id": "87a96b49-5cfa-4b90-890d-9949f966c3e8",
+   "name": "Role (intake form)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 3: LinkedIn search. Here: 8 fictional profiles (the Python project's mock LinkedIn).\n// Live version: an HTTP Request to Unipile POST /api/v1/linkedin/search.\nconst profiles = [{\"public_id\": \"mariam-fathy\", \"name\": \"Mariam Fathy\", \"headline\": \"Senior Accountant at PepsiCo Egypt | CMA\", \"location\": \"Cairo, Egypt\", \"current_company\": \"PepsiCo Egypt\", \"industry\": \"FMCG\", \"years_experience\": 5, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"SAP S/4HANA\", \"IFRS\", \"Month-end close\", \"Excel\"], \"certifications\": [\"CMA\"], \"experience\": [{\"company\": \"PepsiCo Egypt\", \"title\": \"Senior Accountant\", \"years\": 2}, {\"company\": \"EY\", \"title\": \"Audit Senior\", \"years\": 3}], \"profile_url\": \"https://www.linkedin.com/in/mariam-fathy\"}, {\"public_id\": \"omar-khalil\", \"name\": \"Omar Khalil\", \"headline\": \"Audit Senior at PwC Egypt\", \"location\": \"Giza, Egypt\", \"current_company\": \"PwC Egypt\", \"industry\": \"Professional services\", \"years_experience\": 4, \"education\": \"BCom Accounting, Ain Shams University\", \"skills\": [\"IFRS\", \"External audit\", \"Excel\", \"Oracle\"], \"certifications\": [\"CPA (in progress)\"], \"experience\": [{\"company\": \"PwC Egypt\", \"title\": \"Audit Senior\", \"years\": 4}], \"profile_url\": \"https://www.linkedin.com/in/omar-khalil\"}, {\"public_id\": \"nour-hassan\", \"name\": \"Nour Hassan\", \"headline\": \"Senior Accountant | Oracle ERP | IFRS\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Banque Misr\", \"industry\": \"Banking\", \"years_experience\": 6, \"education\": \"BSc Accounting, Helwan University\", \"skills\": [\"Oracle ERP\", \"IFRS\", \"Reconciliations\", \"VAT\"], \"certifications\": [\"CMA (in progress)\"], \"experience\": [{\"company\": \"Banque Misr\", \"title\": \"Senior Accountant\", \"years\": 3}, {\"company\": \"KPMG Egypt\", \"title\": \"Assistant Manager, Audit\", \"years\": 3}], \"profile_url\": \"https://www.linkedin.com/in/nour-hassan\"}, {\"public_id\": \"ahmed-tarek\", \"name\": \"Ahmed Tarek\", \"headline\": \"Senior Accountant at Unilever Mashreq\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Unilever Mashreq\", \"industry\": \"FMCG\", \"years_experience\": 5, \"education\": \"BCom Accounting, Alexandria University\", \"skills\": [\"SAP\", \"IFRS\", \"Management accounts\"], \"certifications\": [], \"experience\": [{\"company\": \"Unilever Mashreq\", \"title\": \"Senior Accountant\", \"years\": 3}, {\"company\": \"Grant Thornton\", \"title\": \"Auditor\", \"years\": 2}], \"profile_url\": \"https://www.linkedin.com/in/ahmed-tarek\"}, {\"public_id\": \"laila-sherif\", \"name\": \"Laila Sherif\", \"headline\": \"Audit Senior at EY\", \"location\": \"Cairo, Egypt\", \"current_company\": \"EY\", \"industry\": \"Professional services\", \"years_experience\": 3, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"IFRS\", \"Audit\"], \"certifications\": [\"CPA (in progress)\"], \"experience\": [{\"company\": \"EY\", \"title\": \"Audit Senior\", \"years\": 3}], \"profile_url\": \"https://www.linkedin.com/in/laila-sherif\"}, {\"public_id\": \"ali-sayed\", \"name\": \"Ali Sayed\", \"headline\": \"Senior Accountant at Nile Harvest Foods\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Nile Harvest Foods\", \"industry\": \"FMCG\", \"years_experience\": 5, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"SAP\"], \"certifications\": [], \"experience\": [{\"company\": \"Nile Harvest Foods\", \"title\": \"Senior Accountant\", \"years\": 5}], \"profile_url\": \"https://www.linkedin.com/in/ali-sayed\"}, {\"public_id\": \"bassem-atef\", \"name\": \"Bassem Atef\", \"headline\": \"Accountant | Engineering background\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Ezz Steel\", \"industry\": \"Industrial\", \"years_experience\": 5, \"education\": \"BSc Mechanical Engineering\", \"skills\": [\"Oracle\", \"Costing\"], \"certifications\": [], \"experience\": [{\"company\": \"Ezz Steel\", \"title\": \"Cost Accountant\", \"years\": 5}], \"profile_url\": \"https://www.linkedin.com/in/bassem-atef\"}, {\"public_id\": \"yasmin-helmy\", \"name\": \"Yasmin Helmy\", \"headline\": \"Senior Accountant\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Talabat Egypt\", \"industry\": \"Tech\", \"years_experience\": 4, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"NetSuite\", \"Excel\"], \"certifications\": [], \"experience\": [{\"company\": \"Talabat Egypt\", \"title\": \"Senior Accountant\", \"years\": 4}], \"profile_url\": \"https://www.linkedin.com/in/yasmin-helmy\"}];\nreturn profiles.map(p => ({ json: p }));"
+   },
+   "id": "bffedf21-3f7a-409b-b4ca-cb9c578c589f",
+   "name": "LinkedIn search (mock)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    460,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 4a: remove the client and its sister companies before anything is scored.\nconst role = $('Role (intake form)').first().json;\nconst blocked = [role.client_name, ...role.sister_companies].map(s => s.toLowerCase());\nconst keep = [];\nfor (const item of $input.all()) {\n  const cur = (item.json.current_company || '').toLowerCase();\n  if (blocked.some(b => cur.includes(b))) continue;\n  keep.push(item);\n}\nreturn keep;"
+   },
+   "id": "ad69a0df-98f7-4af9-a8d6-48c4db2107d5",
+   "name": "Remove client + sister companies",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    680,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 4b: ONE AI call for all profiles (the free tier allows ~5 calls a minute).\n// The AI only answers yes / no / unknown per criterion; it never gives the score.\nconst role = $('Role (intake form)').first().json;\nconst profiles = $input.all().map(i => i.json);\nconst prompt = `You screen LinkedIn profiles for a recruiter. Answer ONLY with JSON:\n{\"results\":[{\"public_id\":str,\n  \"must\":[{\"criterion\":str,\"verdict\":\"yes|no|unknown\",\"evidence\":str}],\n  \"nice\":[{\"criterion\":str,\"verdict\":\"yes|no|unknown\",\"evidence\":str}],\n  \"target_match\":bool, \"reason\":str (one line, max 110 chars),\n  \"hook\":str (one true detail from the profile, max 80 chars, e.g. \"your move from EY to PepsiCo Egypt\")}]}\nOne result per profile, criteria in the order given. Use only facts in the profile; \"unknown\" if it does not say.\nMust-haves: ${JSON.stringify(role.must_haves)}\nNice-to-haves: ${JSON.stringify(role.nice_to_haves)}\nTarget companies or industries: ${JSON.stringify(role.targets)}\nProfiles: ${JSON.stringify(profiles)}`;\nreturn [{ json: { prompt, profiles } }];"
+   },
+   "id": "4a647b94-59b8-4726-ba89-b3ea6f210112",
+   "name": "Build AI prompt",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    900,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $('Role (intake form)').first().json.model }}:generateContent",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) }}",
+    "options": {
+     "timeout": 60000
+    }
+   },
+   "id": "ece8835e-dfa9-4bef-93b1-ad925acd68b0",
+   "name": "Gemini: verdicts for all profiles",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1120,
+    200
+   ],
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 4c: the score is computed in code, so it is always the same and explainable.\n// If the AI call failed (no key, rate limit), plain rules give the verdicts instead.\nconst role = $('Role (intake form)').first().json;\nconst profiles = $('Build AI prompt').first().json.profiles;\nconst has = (text, words) => words.some(w => (text || '').toLowerCase().includes(w));\n\nfunction rules(p) {\n  const exp = (p.experience || []).map(e => e.company).join(' ');\n  const skills = (p.skills || []).join(' ');\n  const certs = (p.certifications || []).join(' ');\n  const y = p.years_experience;\n  const v = b => (b ? 'yes' : 'no');\n  const must = [\n    { criterion: role.must_haves[0], verdict: y == null ? 'unknown' : v(y >= 4 && y <= 6), evidence: `${y} years` },\n    { criterion: role.must_haves[1], verdict: v(has(p.education, ['accounting', 'commerce', 'bcom'])), evidence: p.education },\n    { criterion: role.must_haves[2], verdict: v(has(p.location, ['cairo', 'giza'])), evidence: p.location },\n  ];\n  const nice = [\n    { criterion: role.nice_to_haves[0], verdict: v(has(exp, ['ey', 'pwc', 'deloitte', 'kpmg'])), evidence: exp },\n    { criterion: role.nice_to_haves[1], verdict: v(has(certs, ['cma', 'cpa'])), evidence: certs },\n    { criterion: role.nice_to_haves[2], verdict: v(has(skills, ['sap', 'oracle'])), evidence: skills },\n    { criterion: role.nice_to_haves[3], verdict: v(has(skills, ['ifrs'])), evidence: skills },\n  ];\n  const target = has(`${p.industry} ${exp}`, ['fmcg', 'bank', 'ey', 'pwc', 'deloitte', 'kpmg']);\n  const e = p.experience || [];\n  const hook = e.length > 1 ? `your move from ${e[1].company} to ${e[0].company}` : `your work at ${p.current_company}`;\n  const gap = must.find(m => m.verdict === 'no');\n  const reason = `${y} yrs at ${p.current_company}` + (gap ? `; fails: ${gap.criterion.toLowerCase()}` : '');\n  return { must, nice, target_match: target, hook, reason };\n}\n\nlet ai = {};\ntry {\n  const text = $input.first().json.candidates[0].content.parts[0].text;\n  for (const r of JSON.parse(text).results || []) ai[r.public_id] = r;\n} catch (e) { /* no key, rate limit or bad JSON: rules below */ }\nreturn profiles.map(p => {\n  let verdicts = null, by = 'rules (AI unavailable)';\n  const j = ai[p.public_id];\n  if (j && j.must?.length === role.must_haves.length && j.nice?.length === role.nice_to_haves.length) {\n    verdicts = j; by = 'AI verdicts';\n  }\n  verdicts = verdicts || rules(p);\n  const pts = x => (x.verdict === 'yes' ? 1 : x.verdict === 'unknown' ? 0.5 : 0);\n  let score = 60 * verdicts.must.reduce((s, x) => s + pts(x), 0) / verdicts.must.length;\n  score += 30 * verdicts.nice.filter(x => x.verdict === 'yes').length / verdicts.nice.length;\n  score += verdicts.target_match ? 10 : 0;\n  if (verdicts.must.some(x => x.verdict === 'no')) score = Math.min(score, 40);   // a failed must-have caps at 40\n  return { json: { name: p.name, headline: p.headline, score: Math.round(score), reason: verdicts.reason,\n                   hook: verdicts.hook, scored_by: by, profile: p } };\n});"
+   },
+   "id": "6e1dc51e-a686-4f5d-ac4b-6397245c1358",
+   "name": "Score in code (60/30/10)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1340,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "2da91071-6bd8-49fb-8e57-b45bce92b0df",
+       "leftValue": "={{ $json.score }}",
+       "rightValue": 60,
+       "operator": {
+        "type": "number",
+        "operation": "gte"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "0cb12974-9897-480e-b9cf-23615321f9de",
+   "name": "Score 60 or more?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1560,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 5: fill the APPROVED template. The AI wrote only {hook}; code checks everything before sending.\nconst role = $('Role (intake form)').first().json;\nconst rulesHook = p => { const e = p.experience || [];\n  return e.length > 1 ? `your move from ${e[1].company} to ${e[0].company}` : `your work at ${p.current_company}`; };\nreturn $input.all().map(item => {\n  const p = item.json.profile;\n  const profileText = JSON.stringify(p).toLowerCase();\n  const checks = [];\n  let hook = item.json.hook || rulesHook(p);\n  const unknown = (hook.match(/(?<!^)\\b[A-Z][\\w&.-]+/g) || []).filter(w => !profileText.includes(w.toLowerCase()));\n  if (unknown.length) { checks.push(`AI line named ${unknown.join(', ')} (not in profile): rule line used`); hook = rulesHook(p); }\n  const fill = t => t.replace('{first_name}', p.name.split(' ')[0]).replace('{hook}', hook)\n    .replace('{role_title}', role.title).replace('{city}', role.city).replace('{company_description}', role.company_description);\n  const note = fill(role.connection_template);\n  const named = [role.client_name, ...role.sister_companies].filter(n => note.includes(n));\n  checks.push(note.length <= role.note_limit ? `fits: ${note.length}/${role.note_limit} chars` : `TOO LONG: ${note.length}`);\n  checks.push(named.length ? `NAMES CLIENT: ${named}` : 'client not named');\n  checks.push(/https?:|@/.test(note) ? 'HAS A LINK' : 'no link');\n  const ok = note.length <= role.note_limit && !named.length && !/https?:|@/.test(note);\n  return { json: { name: item.json.name, score: item.json.score, reason: item.json.reason, status: ok ? 'ready to invite' : 'needs a human',\n                   connection_note: note, checks: checks.join(' · '), scored_by: item.json.scored_by,\n                   linkedin: p.profile_url } };\n});"
+   },
+   "id": "7b8874c3-b613-4265-bae0-86a6c2df6160",
+   "name": "Personal note + checks",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1800,
+    80
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().map(item => ({ json: { name: item.json.name, score: item.json.score, reason: item.json.reason,\n  status: 'not contacted (below 60)', connection_note: '', checks: '', scored_by: item.json.scored_by,\n  linkedin: item.json.profile.profile_url } }));"
+   },
+   "id": "af224f81-0986-4cc9-b180-3d2b42359ae9",
+   "name": "Not contacted",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1800,
+    340
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://YOUR_UNIPILE_DSN/api/v1/users/invite",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "X-API-KEY",
+       "value": "YOUR_UNIPILE_KEY"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ account_id: 'YOUR_ACCOUNT_ID', provider_id: $json.linkedin, message: $json.connection_note }) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 90000
+      }
+     }
+    }
+   },
+   "id": "9231db06-3632-4288-b942-2c6c4b66b62a",
+   "name": "Send invite (Unipile)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2060,
+    -40
+   ],
+   "disabled": true
+  },
+  {
+   "parameters": {},
+   "id": "a5da9aaa-40c2-416b-a297-812f5554a162",
+   "name": "Merge",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    2060,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 9 (part): one ranked list, best first. This is what the team sees in the sheet.\nconst rows = $input.all().map(i => i.json).sort((a, b) => b.score - a.score);\nreturn rows.map((r, i) => ({ json: { rank: i + 1, ...r } }));"
+   },
+   "id": "6188af53-e476-48ef-9d43-42027fa280b6",
+   "name": "Ranked list",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2280,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "mode": "url",
+     "value": ""
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "Candidates"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": []
+    },
+    "options": {}
+   },
+   "id": "bb015119-a134-4f87-a0c9-4f6d6bd344f8",
+   "name": "Tracking sheet (Google Sheets)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    2500,
+    200
+   ],
+   "disabled": true
+  }
+ ],
+ "connections": {
+  "Run demo": {
+   "main": [
+    [
+     {
+      "node": "Role (intake form)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Every hour, Sun-Thu 9-18 Cairo": {
+   "main": [
+    [
+     {
+      "node": "Role (intake form)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Role (intake form)": {
+   "main": [
+    [
+     {
+      "node": "LinkedIn search (mock)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LinkedIn search (mock)": {
+   "main": [
+    [
+     {
+      "node": "Remove client + sister companies",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Remove client + sister companies": {
+   "main": [
+    [
+     {
+      "node": "Build AI prompt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build AI prompt": {
+   "main": [
+    [
+     {
+      "node": "Gemini: verdicts for all profiles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gemini: verdicts for all profiles": {
+   "main": [
+    [
+     {
+      "node": "Score in code (60/30/10)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Score in code (60/30/10)": {
+   "main": [
+    [
+     {
+      "node": "Score 60 or more?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Score 60 or more?": {
+   "main": [
+    [
+     {
+      "node": "Personal note + checks",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Not contacted",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Personal note + checks": {
+   "main": [
+    [
+     {
+      "node": "Send invite (Unipile)",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Not contacted": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Merge": {
+   "main": [
+    [
+     {
+      "node": "Ranked list",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ranked list": {
+   "main": [
+    [
+     {
+      "node": "Tracking sheet (Google Sheets)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo"
+ },
+ "pinData": {}
+}

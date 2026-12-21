@@ -1,0 +1,850 @@
+{
+ "id": "ra2dailysourcing",
+ "name": "2. Daily sourcing + invites",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## 2. Daily sourcing + invites (steps 3-5)\nEvery hour Sun-Thu 9-18 Cairo. Once a day per open role: search, remove the client, sister companies, exclusions and anyone already approached, score (AI verdicts, code score), pick up to the target. Every run: invite the best within the daily/weekly caps, spread over the day.\nThe webhook lets the demo driver run it.",
+    "height": 200,
+    "width": 640
+   },
+   "id": "474bc6fd-e9f8-4fc6-adf7-24e82d32ec0f",
+   "name": "Note 0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -300
+   ]
+  },
+  {
+   "parameters": {
+    "content": "### Live LinkedIn (off)\nThe two Unipile nodes are disabled: the demo never contacts anyone. To go live: add a Header Auth credential `X-API-KEY`, fill unipile_dsn + unipile_account_id in ra_settings, enable them, and replace the mock search.",
+    "height": 170,
+    "width": 440,
+    "color": 3
+   },
+   "id": "455a4ac5-c53e-49b8-8fa9-944454bd51a2",
+   "name": "Note 1",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1700,
+    -420
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 9-17 * * 0-4"
+      }
+     ]
+    }
+   },
+   "id": "0da00c9c-1b75-4539-9ce0-3fe7e8459d03",
+   "name": "Every hour, Sun-Thu 9-17",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "ra-sourcing",
+    "responseMode": "lastNode",
+    "options": {},
+    "responseData": "noData"
+   },
+   "id": "afb51e26-9df2-4dd9-bb2d-e584417bffea",
+   "name": "Run now (webhook)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    200
+   ],
+   "webhookId": "dbbf08c9-67cb-48df-b8f1-be8a0b6709f4"
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_settings"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "ec7530c4-2f87-4527-aa7a-5eead46c8d73",
+   "name": "Settings",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    240,
+    100
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_roles"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "5a0da76f-a65e-43e7-9e1a-e6bc1dbf5a88",
+   "name": "Roles",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    440,
+    100
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_candidates"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "12163086-1c80-4207-ad8c-79add0698b2f",
+   "name": "Candidates",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    640,
+    100
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_actions"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "799f0eaa-cd57-462f-990c-211f7261b93d",
+   "name": "Actions",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    840,
+    100
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// Gate first: kill switch, working hours (Sun-Thu 9:00-18:00 Cairo), open + approved roles, once a day per role.\nconst roles = rowsOf('Roles'), cands = rowsOf('Candidates'), acts = rowsOf('Actions');\nif (killed) return [{ json: { go: false, source: [], reason: 'kill switch is on: nothing sent' } }];\nif (!inWorkingHours(NOW)) return [{ json: { go: false, source: [], reason: `outside working hours (${NOW.toFormat('ccc HH:mm')} Cairo)` } }];\nconst open = roles.filter(r => r.status === 'open' && r.approved === 'yes');\nconst source = [];\nfor (const r of open) {\n  if (r.last_sourced === today) continue;                               // already searched today\n  const shortlisted = cands.filter(c => c.role_id === r.role_id && !NOT_PICKED.includes(c.status)).length;\n  if (shortlisted >= Number(r.target_count || 40)) continue;           // enough people found for this role\n  source.push(r.role_id);\n}\nconst viewsToday = acts.filter(a => a.kind === 'view' && a.day === today).length;\nreturn [{ json: { go: true, source, views_left: Math.max(0, CFG.views_per_day - viewsToday), open: open.map(r => r.role_id),\n  reason: source.length ? `searching for ${source.join(', ')}` : 'no role needs a new search today; inviting from the shortlist' } }];\n"
+   },
+   "id": "3344b89d-d236-4b59-813f-107fbbe0fd28",
+   "name": "Plan sourcing",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1060,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "bc8984d8-2d23-49db-8227-93953e5545d0",
+       "leftValue": "={{ $json.go && $json.source.length > 0 }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "f59e2fea-b998-4777-86c1-a395249ad354",
+   "name": "Search a role today?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1280,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// Step 3: LinkedIn search. DEMO: 32 fictional profiles stand in for the search result.\n// LIVE: the disabled \"Unipile search (live)\" node calls POST /api/v1/linkedin/search with the role's boolean query.\n// Exclusions and de-duplication happen here, BEFORE a profile is viewed or scored.\nconst plan = $('Plan sourcing').first().json;\nconst roles = rowsOf('Roles'), cands = rowsOf('Candidates');\nconst PROFILES = [{\"public_id\": \"mariam-fathy\", \"provider_id\": \"ACoWK1DEGZD8P\", \"name\": \"Mariam Fathy\", \"headline\": \"Senior Accountant at PepsiCo Egypt | CMA\", \"location\": \"Cairo, Egypt\", \"current_company\": \"PepsiCo Egypt\", \"industry\": \"FMCG\", \"years_experience\": 5, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"SAP S/4HANA\", \"IFRS\", \"Month-end close\", \"Excel\"], \"certifications\": [\"CMA\"], \"experience\": [{\"company\": \"PepsiCo Egypt\", \"title\": \"Senior Accountant\", \"years\": 2}, {\"company\": \"EY\", \"title\": \"Audit Senior\", \"years\": 3}], \"about\": \"Close lead for two entities; moved reconciliations into SAP.\", \"profile_url\": \"https://www.linkedin.com/in/mariam-fathy\", \"_mock\": {\"accepts\": true, \"reply\": \"interested\", \"reply_delay_hours\": 20}}, {\"public_id\": \"omar-khalil\", \"provider_id\": \"ACoCF32ERF3DH\", \"name\": \"Omar Khalil\", \"headline\": \"Audit Senior at PwC Egypt\", \"location\": \"Giza, Egypt\", \"current_company\": \"PwC Egypt\", \"industry\": \"Professional services\", \"years_experience\": 4, \"education\": \"BCom Accounting, Ain Shams University\", \"skills\": [\"IFRS\", \"External audit\", \"Excel\", \"Oracle\"], \"certifications\": [\"CPA (in progress)\"], \"experience\": [{\"company\": \"PwC Egypt\", \"title\": \"Audit Senior\", \"years\": 4}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/omar-khalil\", \"_mock\": {\"accepts\": true, \"reply\": \"question:Is the role remote or on site?\", \"reply_delay_hours\": 20}}, {\"public_id\": \"nour-hassan\", \"provider_id\": \"ACoQD1DQCJU2K\", \"name\": \"Nour Hassan\", \"headline\": \"Senior Accountant | Oracle ERP | IFRS\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Banque Misr\", \"industry\": \"Banking\", \"years_experience\": 6, \"education\": \"BSc Accounting, Helwan University\", \"skills\": [\"Oracle ERP\", \"IFRS\", \"Reconciliations\", \"VAT\"], \"certifications\": [\"CMA (in progress)\"], \"experience\": [{\"company\": \"Banque Misr\", \"title\": \"Senior Accountant\", \"years\": 3}, {\"company\": \"KPMG Egypt\", \"title\": \"Assistant Manager, Audit\", \"years\": 3}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/nour-hassan\", \"_mock\": {\"accepts\": true, \"reply\": \"cv\", \"reply_delay_hours\": 20}}, {\"public_id\": \"youssef-adel\", \"provider_id\": \"ACoHVMGNZGEDP\", \"name\": \"Youssef Adel\", \"headline\": \"Financial Accountant at Edita Food Industries\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Edita Food Industries\", \"industry\": \"FMCG\", \"years_experience\": 5, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"SAP FI\", \"Month-end close\", \"Tax\"], \"certifications\": [], \"experience\": [{\"company\": \"Edita Food Industries\", \"title\": \"Financial Accountant\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/youssef-adel\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"salma-mostafa\", \"provider_id\": \"ACo73W55ZVRMR\", \"name\": \"Salma Mostafa\", \"headline\": \"Senior Auditor at Deloitte Egypt\", \"location\": \"New Cairo, Cairo, Egypt\", \"current_company\": \"Deloitte Egypt\", \"industry\": \"Professional services\", \"years_experience\": 4, \"education\": \"BCom Accounting, AUC\", \"skills\": [\"IFRS\", \"Audit\", \"Data analytics\"], \"certifications\": [\"CPA\"], \"experience\": [{\"company\": \"Deloitte Egypt\", \"title\": \"Senior Auditor\", \"years\": 4}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/salma-mostafa\", \"_mock\": {\"accepts\": true, \"reply\": \"not_interested\", \"reply_delay_hours\": 20}}, {\"public_id\": \"karim-samir\", \"provider_id\": \"ACoFV97X4UEH8\", \"name\": \"Karim Samir\", \"headline\": \"Senior Accountant at Juhayna\", \"location\": \"6th of October, Giza, Egypt\", \"current_company\": \"Juhayna Food Industries\", \"industry\": \"FMCG\", \"years_experience\": 6, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"SAP\", \"Costing\", \"IFRS\"], \"certifications\": [], \"experience\": [{\"company\": \"Juhayna Food Industries\", \"title\": \"Senior Accountant\", \"years\": 4}, {\"company\": \"Mazars\", \"title\": \"Auditor\", \"years\": 2}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/karim-samir\", \"_mock\": {\"accepts\": true, \"reply\": \"interested\", \"reply_delay_hours\": 20}}, {\"public_id\": \"hana-ibrahim\", \"provider_id\": \"ACo2LXK72CEWX\", \"name\": \"Hana Ibrahim\", \"headline\": \"Accountant | CMA candidate\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Commercial International Bank (CIB)\", \"industry\": \"Banking\", \"years_experience\": 4, \"education\": \"BCom Accounting, Ain Shams University\", \"skills\": [\"Reconciliations\", \"Excel\", \"Oracle\"], \"certifications\": [\"CMA (in progress)\"], \"experience\": [{\"company\": \"CIB\", \"title\": \"Accountant\", \"years\": 4}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/hana-ibrahim\", \"_mock\": {\"accepts\": false, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"ahmed-tarek\", \"provider_id\": \"ACoY75EFT6EDV\", \"name\": \"Ahmed Tarek\", \"headline\": \"Senior Accountant at Unilever Mashreq\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Unilever Mashreq\", \"industry\": \"FMCG\", \"years_experience\": 5, \"education\": \"BCom Accounting, Alexandria University\", \"skills\": [\"SAP\", \"IFRS\", \"Management accounts\"], \"certifications\": [], \"experience\": [{\"company\": \"Unilever Mashreq\", \"title\": \"Senior Accountant\", \"years\": 3}, {\"company\": \"Grant Thornton\", \"title\": \"Auditor\", \"years\": 2}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/ahmed-tarek\", \"_mock\": {\"accepts\": true, \"reply\": \"question:What is the salary range?\", \"reply_delay_hours\": 20}}, {\"public_id\": \"dina-wael\", \"provider_id\": \"ACo4U0YB5YLH7\", \"name\": \"Dina Wael\", \"headline\": \"General Ledger Accountant\", \"location\": \"Giza, Egypt\", \"current_company\": \"Nestle Egypt\", \"industry\": \"FMCG\", \"years_experience\": 4, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"SAP\", \"General ledger\", \"Excel\"], \"certifications\": [], \"experience\": [{\"company\": \"Nestle Egypt\", \"title\": \"GL Accountant\", \"years\": 4}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/dina-wael\", \"_mock\": {\"accepts\": true, \"reply\": \"interested\", \"reply_delay_hours\": 20}}, {\"public_id\": \"mohamed-farouk\", \"provider_id\": \"ACoDPUJR117FL\", \"name\": \"Mohamed Farouk\", \"headline\": \"Senior Accountant\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Orascom Construction\", \"industry\": \"Construction\", \"years_experience\": 5, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"Oracle\", \"Month-end close\"], \"certifications\": [], \"experience\": [{\"company\": \"Orascom Construction\", \"title\": \"Senior Accountant\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/mohamed-farouk\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"laila-sherif\", \"provider_id\": \"ACo41TJ3T2Y0Q\", \"name\": \"Laila Sherif\", \"headline\": \"Audit Senior at EY\", \"location\": \"Cairo, Egypt\", \"current_company\": \"EY\", \"industry\": \"Professional services\", \"years_experience\": 3, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"IFRS\", \"Audit\"], \"certifications\": [\"CPA (in progress)\"], \"experience\": [{\"company\": \"EY\", \"title\": \"Audit Senior\", \"years\": 3}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/laila-sherif\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"tamer-nabil\", \"provider_id\": \"ACoKFMKQQA7MS\", \"name\": \"Tamer Nabil\", \"headline\": \"Chief Accountant at Cairo Poultry\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Cairo Poultry\", \"industry\": \"FMCG\", \"years_experience\": 7, \"education\": \"BCom Accounting, Zagazig University\", \"skills\": [\"SAP\", \"Tax\", \"IFRS\", \"Team leadership\"], \"certifications\": [\"CMA\"], \"experience\": [{\"company\": \"Cairo Poultry\", \"title\": \"Chief Accountant\", \"years\": 3}, {\"company\": \"KPMG Egypt\", \"title\": \"Audit Senior\", \"years\": 4}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/tamer-nabil\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"rana-gamal\", \"provider_id\": \"ACoUAK2ZWJ8D5\", \"name\": \"Rana Gamal\", \"headline\": \"Senior Accountant | IFRS | SAP\", \"location\": \"Cairo, Egypt\", \"current_company\": \"QNB Alahli\", \"industry\": \"Banking\", \"years_experience\": 5, \"education\": \"BSc Accounting, Helwan University\", \"skills\": [\"SAP\", \"IFRS\", \"Reconciliations\"], \"certifications\": [], \"experience\": [{\"company\": \"QNB Alahli\", \"title\": \"Senior Accountant\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/rana-gamal\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"sherif-hamdy\", \"provider_id\": \"ACo1111G61DNE\", \"name\": \"Sherif Hamdy\", \"headline\": \"Accountant\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Fawry\", \"industry\": \"Fintech\", \"years_experience\": null, \"education\": \"Commerce degree, Ain Shams University\", \"skills\": [\"Excel\", \"Accounts payable\"], \"certifications\": [], \"experience\": [{\"company\": \"Fawry\", \"title\": \"Accountant\", \"years\": null}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/sherif-hamdy\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"aya-mahmoud\", \"provider_id\": \"ACoP4LHXDGAKG\", \"name\": \"Aya Mahmoud\", \"headline\": \"Senior Accountant at Mondelez Egypt\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Mondelez Egypt\", \"industry\": \"FMCG\", \"years_experience\": 6, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"SAP\", \"IFRS\", \"Budgeting\"], \"certifications\": [\"CPA (in progress)\"], \"experience\": [{\"company\": \"Mondelez Egypt\", \"title\": \"Senior Accountant\", \"years\": 6}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/aya-mahmoud\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"mostafa-lotfy\", \"provider_id\": \"ACoZBEP0KSYZ6\", \"name\": \"Mostafa Lotfy\", \"headline\": \"Financial Accountant\", \"location\": \"Giza, Egypt\", \"current_company\": \"Raya Holding\", \"industry\": \"Retail\", \"years_experience\": 4, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"Oracle\", \"Month-end close\", \"VAT\"], \"certifications\": [], \"experience\": [{\"company\": \"Raya Holding\", \"title\": \"Financial Accountant\", \"years\": 4}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/mostafa-lotfy\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"ali-sayed\", \"provider_id\": \"ACoHH7566VFKG\", \"name\": \"Ali Sayed\", \"headline\": \"Senior Accountant at Nile Harvest Foods\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Nile Harvest Foods\", \"industry\": \"FMCG\", \"years_experience\": 5, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"SAP\"], \"certifications\": [], \"experience\": [{\"company\": \"Nile Harvest Foods\", \"title\": \"Senior Accountant\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/ali-sayed\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"heba-fouad\", \"provider_id\": \"ACoXS6L9BP9ZK\", \"name\": \"Heba Fouad\", \"headline\": \"Accountant at Delta Dairy Co\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Delta Dairy Co\", \"industry\": \"FMCG\", \"years_experience\": 5, \"education\": \"BCom Accounting\", \"skills\": [\"SAP\"], \"certifications\": [], \"experience\": [{\"company\": \"Delta Dairy Co\", \"title\": \"Accountant\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/heba-fouad\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"ramy-ezzat\", \"provider_id\": \"ACoB9VFS9ZLYQ\", \"name\": \"Ramy Ezzat\", \"headline\": \"Senior Accountant\", \"location\": \"Alexandria, Egypt\", \"current_company\": \"Alexandria Mineral Oils\", \"industry\": \"Energy\", \"years_experience\": 5, \"education\": \"BCom Accounting, Alexandria University\", \"skills\": [\"SAP\", \"IFRS\"], \"certifications\": [], \"experience\": [{\"company\": \"AMOC\", \"title\": \"Senior Accountant\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/ramy-ezzat\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"nada-kamal\", \"provider_id\": \"ACo8XQNR1QN97\", \"name\": \"Nada Kamal\", \"headline\": \"Junior Accountant\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Vodafone Egypt\", \"industry\": \"Telecom\", \"years_experience\": 1, \"education\": \"BCom Accounting\", \"skills\": [\"Excel\"], \"certifications\": [], \"experience\": [{\"company\": \"Vodafone Egypt\", \"title\": \"Junior Accountant\", \"years\": 1}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/nada-kamal\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"waleed-hosny\", \"provider_id\": \"ACoYBBT6SNY4Y\", \"name\": \"Waleed Hosny\", \"headline\": \"Finance Manager\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Elsewedy Electric\", \"industry\": \"Industrial\", \"years_experience\": 14, \"education\": \"BCom Accounting, MBA\", \"skills\": [\"SAP\", \"IFRS\", \"Leadership\"], \"certifications\": [\"CMA\"], \"experience\": [{\"company\": \"Elsewedy Electric\", \"title\": \"Finance Manager\", \"years\": 14}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/waleed-hosny\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"ingy-ragab\", \"provider_id\": \"ACoZFQGQ6NXP6\", \"name\": \"Ingy Ragab\", \"headline\": \"Senior Accountant\", \"location\": \"Dubai, UAE\", \"current_company\": \"Emaar\", \"industry\": \"Real estate\", \"years_experience\": 5, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"Oracle\", \"IFRS\"], \"certifications\": [], \"experience\": [{\"company\": \"Emaar\", \"title\": \"Senior Accountant\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/ingy-ragab\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"bassem-atef\", \"provider_id\": \"ACoA6YFH0N6M3\", \"name\": \"Bassem Atef\", \"headline\": \"Accountant | Engineering background\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Ezz Steel\", \"industry\": \"Industrial\", \"years_experience\": 5, \"education\": \"BSc Mechanical Engineering\", \"skills\": [\"Oracle\", \"Costing\"], \"certifications\": [], \"experience\": [{\"company\": \"Ezz Steel\", \"title\": \"Cost Accountant\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/bassem-atef\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"yasmin-helmy\", \"provider_id\": \"ACoXF151FLLJB\", \"name\": \"Yasmin Helmy\", \"headline\": \"Senior Accountant\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Talabat Egypt\", \"industry\": \"Tech\", \"years_experience\": 4, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"NetSuite\", \"Excel\"], \"certifications\": [], \"experience\": [{\"company\": \"Talabat Egypt\", \"title\": \"Senior Accountant\", \"years\": 4}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/yasmin-helmy\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"farida-osman\", \"provider_id\": \"ACoK5K6YKJBAG\", \"name\": \"Farida Osman\", \"headline\": \"FP&A Analyst at Coca-Cola HBC Egypt\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Coca-Cola HBC Egypt\", \"industry\": \"FMCG\", \"years_experience\": 3, \"education\": \"BCom Finance, AUC\", \"skills\": [\"Power BI\", \"Financial modelling\", \"Excel\", \"Budgeting\"], \"certifications\": [\"CFA Level II\"], \"experience\": [{\"company\": \"Coca-Cola HBC Egypt\", \"title\": \"FP&A Analyst\", \"years\": 3}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/farida-osman\", \"_mock\": {\"accepts\": true, \"reply\": \"interested\", \"reply_delay_hours\": 20}}, {\"public_id\": \"hazem-reda\", \"provider_id\": \"ACo9J3NPBSPU8\", \"name\": \"Hazem Reda\", \"headline\": \"Financial Analyst at HSBC Egypt\", \"location\": \"Cairo, Egypt\", \"current_company\": \"HSBC Egypt\", \"industry\": \"Banking\", \"years_experience\": 4, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"Excel\", \"Forecasting\", \"Power BI\"], \"certifications\": [\"CFA Level I\"], \"experience\": [{\"company\": \"HSBC Egypt\", \"title\": \"Financial Analyst\", \"years\": 4}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/hazem-reda\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"malak-zaki\", \"provider_id\": \"ACoRWS2JDY592\", \"name\": \"Malak Zaki\", \"headline\": \"Financial Analyst | FMCG\", \"location\": \"Giza, Egypt\", \"current_company\": \"Procter & Gamble Egypt\", \"industry\": \"FMCG\", \"years_experience\": 2, \"education\": \"BCom Finance, Cairo University\", \"skills\": [\"Excel\", \"SAP BW\"], \"certifications\": [], \"experience\": [{\"company\": \"P&G Egypt\", \"title\": \"Financial Analyst\", \"years\": 2}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/malak-zaki\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"seif-anwar\", \"provider_id\": \"ACo8JK98B4MAK\", \"name\": \"Seif Anwar\", \"headline\": \"Senior Financial Analyst\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Banque du Caire\", \"industry\": \"Banking\", \"years_experience\": 5, \"education\": \"BSc Finance, GUC\", \"skills\": [\"Power BI\", \"Valuation\"], \"certifications\": [\"CFA Level III\"], \"experience\": [{\"company\": \"Banque du Caire\", \"title\": \"Senior Financial Analyst\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/seif-anwar\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"reem-nagy\", \"provider_id\": \"ACoMK6HDW996G\", \"name\": \"Reem Nagy\", \"headline\": \"Business Analyst, Finance\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Valeo Egypt\", \"industry\": \"Automotive\", \"years_experience\": 3, \"education\": \"BCom Accounting\", \"skills\": [\"Excel\", \"SQL\"], \"certifications\": [], \"experience\": [{\"company\": \"Valeo Egypt\", \"title\": \"Business Analyst\", \"years\": 3}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/reem-nagy\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}, {\"public_id\": \"test-profileone\", \"provider_id\": \"ACoDRNTCG84BE\", \"name\": \"Test ProfileOne\", \"headline\": \"Senior Accountant (test profile)\", \"location\": \"Cairo, Egypt\", \"current_company\": \"EY\", \"industry\": \"Professional services\", \"years_experience\": 5, \"education\": \"BCom Accounting, Cairo University\", \"skills\": [\"SAP\", \"IFRS\"], \"certifications\": [\"CMA (in progress)\"], \"experience\": [{\"company\": \"EY\", \"title\": \"Audit Senior\", \"years\": 5}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/test-profileone\", \"_mock\": {\"accepts\": true, \"reply\": \"question:What are the working hours?\", \"reply_delay_hours\": 4}}, {\"public_id\": \"test-profiletwo\", \"provider_id\": \"ACo4W88NT4868\", \"name\": \"Test ProfileTwo\", \"headline\": \"Accountant (test profile)\", \"location\": \"Giza, Egypt\", \"current_company\": \"Nestle Egypt\", \"industry\": \"FMCG\", \"years_experience\": 4, \"education\": \"BCom Accounting\", \"skills\": [\"SAP\"], \"certifications\": [], \"experience\": [{\"company\": \"Nestle Egypt\", \"title\": \"Accountant\", \"years\": 4}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/test-profiletwo\", \"_mock\": {\"accepts\": true, \"reply\": \"cv\", \"reply_delay_hours\": 6}}, {\"public_id\": \"test-profilethree\", \"provider_id\": \"ACoR9SN4J2H14\", \"name\": \"Test ProfileThree\", \"headline\": \"Senior Accountant (test profile)\", \"location\": \"Cairo, Egypt\", \"current_company\": \"Banque Misr\", \"industry\": \"Banking\", \"years_experience\": 6, \"education\": \"BCom Accounting\", \"skills\": [\"Oracle ERP\", \"IFRS\"], \"certifications\": [], \"experience\": [{\"company\": \"Banque Misr\", \"title\": \"Senior Accountant\", \"years\": 6}], \"about\": \"\", \"profile_url\": \"https://www.linkedin.com/in/test-profilethree\", \"_mock\": {\"accepts\": true, \"reply\": null, \"reply_delay_hours\": 20}}];\nlet viewsLeft = plan.views_left;\nconst out = [];\nfor (const role_id of plan.source) {\n  const role = roles.find(r => r.role_id === role_id);\n  const prof = J(role.profile, {});\n  const blockedCo = [role.client, ...list(role.sisters), ...list(role.exclusions)].map(s => s.toLowerCase());\n  const skipped = [];\n  const keep = [];\n  for (const raw of PROFILES) {\n    const { _mock, ...p } = raw;\n    const mine = cands.filter(c => c.public_id === p.public_id);\n    const why =\n      blockedCo.some(b => (p.current_company || '').toLowerCase().includes(b) || p.public_id === b) ? 'client, sister company or exclusion' :\n      mine.some(c => c.role_id === role_id) ? 'already in this role' :\n      mine.some(c => c.client === role.client && !NOT_PICKED.includes(c.status)) ? 'already approached for another role of this client' :\n      mine.some(c => c.status === 'not_interested' && NOW.diff(dt(c.closed_at || c.found_at), 'days').days < CFG.not_interested_block_days) ? 'said not interested recently' :\n      mine.some(c => ACTIVE.includes(c.status)) ? 'in an open conversation for another role' : null;\n    if (why) { skipped.push({ name: p.name, why }); continue; }\n    if (viewsLeft <= 0) break;                                            // daily profile-view cap\n    viewsLeft--; keep.push(p);\n  }\n  out.push({ json: { role_id, query: prof.boolean_query || role.title, profiles: keep, skipped } });\n}\nreturn out;\n"
+   },
+   "id": "f31c6274-ecbd-4e6d-9b7b-4910c07ebc9c",
+   "name": "LinkedIn search (mock)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1500,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.unipile_dsn }}/api/v1/linkedin/search?account_id={{ $('Settings').first().json.unipile_account_id }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ api: 'classic', category: 'people', keywords: $json.query }) }}",
+    "options": {
+     "timeout": 30000
+    }
+   },
+   "id": "2cb2ba93-cd9f-4bee-b144-d442f7fde67e",
+   "name": "Unipile search (live)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1500,
+    -240
+   ],
+   "disabled": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// Step 4: ONE AI call per role for all its profiles (the free tier allows only a few calls a minute).\n// The AI answers yes / no / unknown per criterion and writes the hook. It never gives the score.\nconst roles = rowsOf('Roles');\nreturn $input.all().map(item => {\n  const role = roles.find(r => r.role_id === item.json.role_id);\n  const prof = J(role.profile, {});\n  const prompt = !item.json.profiles.length ? 'Reply with {\"results\":[]}' : `You screen LinkedIn profiles for a recruiter. Answer ONLY with JSON:\n{\"results\":[{\"public_id\":str,\n  \"must\":[{\"criterion\":str,\"verdict\":\"yes|no|unknown\",\"evidence\":str}],\n  \"nice\":[{\"criterion\":str,\"verdict\":\"yes|no|unknown\",\"evidence\":str}],\n  \"target_match\":bool, \"reason\":str (one line, max 110 chars),\n  \"hook\":str (one true, specific detail from the profile, max 80 chars, e.g. \"your move from EY to PepsiCo Egypt\")}]}\nOne result per profile, criteria in the order given. Use only facts in the profile; \"unknown\" if it does not say.\nNever mention the hiring company. No numbers in the hook.${role.language === 'ar' ? ' Write the hook in Egyptian Arabic (company names stay as written).' : ''}\nMust-haves: ${JSON.stringify(prof.must_haves)}\nNice-to-haves: ${JSON.stringify(prof.nice_to_haves)}\nTarget companies or industries: ${JSON.stringify(prof.targets)}\nProfiles: ${JSON.stringify(item.json.profiles)}`;\n  return { json: { role_id: role.role_id, prompt } };\n});\n"
+   },
+   "id": "f9e76107-a149-4424-aa51-6b7e96b6ea5d",
+   "name": "Build AI prompt",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1720,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $('Settings').first().json.model || 'gemini-3.8-flash' }}:generateContent",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) }}",
+    "options": {
+     "timeout": 90000
+    }
+   },
+   "id": "17dac4f1-544a-4be3-9e3a-f017de58391d",
+   "name": "Gemini: verdicts for each role",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1940,
+    -60
+   ],
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// ---- scoring rules (used when the AI is unavailable) and the code score ----\nconst SYN = {\n  'big 4': ['ey', 'ernst', 'pwc', 'pricewaterhouse', 'deloitte', 'kpmg'], 'big four': ['ey', 'pwc', 'deloitte', 'kpmg'],\n  fmcg: ['fmcg', 'food', 'beverage', 'consumer goods', 'dairy', 'pepsico', 'unilever', 'nestle', 'mondelez', 'procter', 'coca-cola', 'edita', 'juhayna'],\n  bank: ['bank', 'banque', 'cib', 'qnb', 'hsbc'], erp: ['sap', 'oracle'], 'fp&a': ['fp&a', 'planning', 'budget', 'forecast', 'financial analyst'],\n};\nconst STOP = new Set(['and', 'or', 'the', 'with', 'of', 'in', 'a', 'an', 'experience', 'years', 'year', 'based', 'reporting', 'to', 'for', 'plus',\n  'progress', 'preferred', 'ideally', 'strong', 'good', 'degree', 'knowledge', 'advanced', 'level', 'passed', 'firms', 'companies', 'industry']);\nconst ptext = (p) => [p.headline, p.current_company, p.industry, p.education, p.location, p.about, ...(p.skills || []), ...(p.certifications || []),\n  ...(p.experience || []).map(e => `${e.title} ${e.company}`)].join(' | ').toLowerCase();\nconst hasWord = (text, w) => new RegExp(`(^|[^a-z])${w.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}([^a-z]|$)`, 'i').test(text);\nfunction ruleVerdict(c, p) {\n  const t = ptext(p), cl = c.toLowerCase(), y = p.years_experience;\n  const yrs = cl.match(/(\\d+)\\s*(?:to|-|–)\\s*(\\d+)\\s*years/) || cl.match(/(\\d+)\\+\\s*years/);\n  if (yrs) {\n    if (y == null) return { criterion: c, verdict: 'unknown', evidence: 'years not stated' };\n    const lo = +yrs[1], hi = yrs[2] ? +yrs[2] : 99;\n    return { criterion: c, verdict: y >= lo && y <= hi ? 'yes' : 'no', evidence: `${y} years` };\n  }\n  if (/based in|located in/.test(cl)) {\n    const places = cl.replace(/.*(based|located) in/, '').split(/,| or /).map(s => s.trim()).filter(Boolean);\n    if (!p.location) return { criterion: c, verdict: 'unknown', evidence: 'location not stated' };\n    return { criterion: c, verdict: places.some(pl => p.location.toLowerCase().includes(pl)) ? 'yes' : 'no', evidence: p.location };\n  }\n  if (/degree/.test(cl)) {\n    if (!p.education) return { criterion: c, verdict: 'unknown', evidence: 'education not stated' };\n    const e = p.education.toLowerCase().replace('bcom', 'commerce');\n    const words = (cl.match(/[a-z]+/g) || []).filter(w => !STOP.has(w) && w.length > 3);\n    return { criterion: c, verdict: words.some(w => e.includes(w)) ? 'yes' : 'no', evidence: p.education };\n  }\n  for (const [k, syn] of Object.entries(SYN)) if (cl.includes(k) && syn.some(s => hasWord(t, s)))\n    return { criterion: c, verdict: 'yes', evidence: syn.filter(s => hasWord(t, s)).join(', ') };\n  const words = (cl.match(/[a-z&+.]+/g) || []).filter(w => !STOP.has(w) && w.length > 2 && !SYN[w]);\n  const hit = words.filter(w => hasWord(t, w));\n  return { criterion: c, verdict: hit.length ? 'yes' : 'no', evidence: hit.join(', ') || 'not in profile' };\n}\nconst ruleHook = (p, lang) => { const e = p.experience || []; const move = e.length > 1 && e[1].company !== e[0].company;\n  if (lang === 'ar') return move ? `انتقالك من ${e[1].company} إلى ${e[0].company}` : `شغلك في ${p.current_company}`;\n  return move ? `your move from ${e[1].company} to ${e[0].company}` : `your work at ${p.current_company}`; };\nfunction ruleVerdicts(prof, p) {\n  const must = (prof.must_haves || []).map(c => ruleVerdict(c, p));\n  const nice = (prof.nice_to_haves || []).map(c => ruleVerdict(c, p));\n  const t = ptext(p);\n  const target = (prof.targets || []).some(tg => { const tl = tg.toLowerCase();\n    return Object.entries(SYN).some(([k, s]) => tl.includes(k) && s.some(x => hasWord(t, x))) || hasWord(t, tl.replace(/s$/, '')); });\n  const gap = must.find(m => m.verdict === 'no');\n  const good = nice.filter(n => n.verdict === 'yes').map(n => n.criterion.split(/ or |\\(/)[0].trim());\n  const reason = `${p.years_experience ?? '?'} yrs, ${p.current_company}` + (gap ? `; fails: ${gap.criterion.toLowerCase()}` : good.length ? `; ${good.slice(0, 2).join(', ')}` : '');\n  return { must, nice, target_match: target, reason: reason.slice(0, 110), hook: ruleHook(p) };\n}\nfunction codeScore(v) {\n  const pts = (x) => (x.verdict === 'yes' ? 1 : x.verdict === 'unknown' ? 0.5 : 0);\n  let s = v.must.length ? 60 * v.must.reduce((a, x) => a + pts(x), 0) / v.must.length : 60;\n  s += v.nice.length ? 30 * v.nice.filter(x => x.verdict === 'yes').length / v.nice.length : 0;\n  s += v.target_match ? 10 : 0;\n  if (v.must.some(x => x.verdict === 'no')) s = Math.min(s, 40);          // a failed must-have caps the score at 40\n  return Math.round(s);\n}\n// a hook may only name things that are in the profile\nconst hookOk = (hook, p) => !!hook && hook.length <= 90 && !/https?:|@|\\d{3,}/.test(hook) &&\n  (hook.match(/(?<!^)\\b[A-Z][\\w&.-]+/g) || []).every(w => JSON.stringify(p).toLowerCase().includes(w.toLowerCase()));\n\n// Step 4: the score is computed in code (must-haves 60, nice-to-haves 30, target 10; a failed must-have caps at 40).\n// If the AI answer is missing or malformed for a profile, the rules give that profile's verdicts.\nconst roles = rowsOf('Roles');\nconst searches = $('LinkedIn search (mock)').all();\nconst answers = $input.all();\nconst out = [];\nsearches.forEach((s, i) => {\n  const role = roles.find(r => r.role_id === s.json.role_id);\n  const prof = J(role.profile, {});\n  const ai = {};\n  try { for (const r of JSON.parse(answers[i].json.candidates[0].content.parts[0].text).results || []) ai[r.public_id] = r; } catch (e) {}\n  for (const p of s.json.profiles) {\n    const a = ai[p.public_id];\n    const okAi = a && a.must?.length === (prof.must_haves || []).length && a.nice?.length === (prof.nice_to_haves || []).length;\n    const v = okAi ? a : ruleVerdicts(prof, p);\n    const score = codeScore(v);\n    const hook = hookOk(v.hook, p) ? v.hook : ruleHook(p);\n    out.push({ json: { _new: true, role_id: role.role_id, client: role.client, public_id: p.public_id, provider_id: p.provider_id || '',\n      name: p.name, headline: p.headline, company: p.current_company, profile_url: p.profile_url, profile: JSON.stringify(p),\n      score, reason: String(v.reason || '').slice(0, 110), hook, scored_by: okAi ? 'AI verdicts + code score' : 'rules + code score',\n      verdicts: JSON.stringify({ must: v.must, nice: v.nice, target_match: v.target_match }),\n      status: score >= CFG.min_score ? 'found' : 'below_threshold', found_at: iso(NOW) } });\n  }\n});\n// one person, one role per client: if two roles of the same client found the same person today, keep the better fit\nconst best = {};\nfor (const o of out) { const k = `${o.json.client}|${o.json.public_id}`; if (!best[k] || o.json.score > best[k].json.score) best[k] = o; }\nfor (const o of out) { const b = best[`${o.json.client}|${o.json.public_id}`];\n  if (b !== o) { o.json.status = 'other_role'; o.json.reason = `kept for ${b.json.role_id} (better fit); ` + o.json.reason; } }\nreturn out.length ? out : [{ json: { _none: true } }];\n"
+   },
+   "id": "0a697a71-bd5b-4183-b405-2981c8451356",
+   "name": "Score new profiles",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// ---- scoring rules (used when the AI is unavailable) and the code score ----\nconst SYN = {\n  'big 4': ['ey', 'ernst', 'pwc', 'pricewaterhouse', 'deloitte', 'kpmg'], 'big four': ['ey', 'pwc', 'deloitte', 'kpmg'],\n  fmcg: ['fmcg', 'food', 'beverage', 'consumer goods', 'dairy', 'pepsico', 'unilever', 'nestle', 'mondelez', 'procter', 'coca-cola', 'edita', 'juhayna'],\n  bank: ['bank', 'banque', 'cib', 'qnb', 'hsbc'], erp: ['sap', 'oracle'], 'fp&a': ['fp&a', 'planning', 'budget', 'forecast', 'financial analyst'],\n};\nconst STOP = new Set(['and', 'or', 'the', 'with', 'of', 'in', 'a', 'an', 'experience', 'years', 'year', 'based', 'reporting', 'to', 'for', 'plus',\n  'progress', 'preferred', 'ideally', 'strong', 'good', 'degree', 'knowledge', 'advanced', 'level', 'passed', 'firms', 'companies', 'industry']);\nconst ptext = (p) => [p.headline, p.current_company, p.industry, p.education, p.location, p.about, ...(p.skills || []), ...(p.certifications || []),\n  ...(p.experience || []).map(e => `${e.title} ${e.company}`)].join(' | ').toLowerCase();\nconst hasWord = (text, w) => new RegExp(`(^|[^a-z])${w.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}([^a-z]|$)`, 'i').test(text);\nfunction ruleVerdict(c, p) {\n  const t = ptext(p), cl = c.toLowerCase(), y = p.years_experience;\n  const yrs = cl.match(/(\\d+)\\s*(?:to|-|–)\\s*(\\d+)\\s*years/) || cl.match(/(\\d+)\\+\\s*years/);\n  if (yrs) {\n    if (y == null) return { criterion: c, verdict: 'unknown', evidence: 'years not stated' };\n    const lo = +yrs[1], hi = yrs[2] ? +yrs[2] : 99;\n    return { criterion: c, verdict: y >= lo && y <= hi ? 'yes' : 'no', evidence: `${y} years` };\n  }\n  if (/based in|located in/.test(cl)) {\n    const places = cl.replace(/.*(based|located) in/, '').split(/,| or /).map(s => s.trim()).filter(Boolean);\n    if (!p.location) return { criterion: c, verdict: 'unknown', evidence: 'location not stated' };\n    return { criterion: c, verdict: places.some(pl => p.location.toLowerCase().includes(pl)) ? 'yes' : 'no', evidence: p.location };\n  }\n  if (/degree/.test(cl)) {\n    if (!p.education) return { criterion: c, verdict: 'unknown', evidence: 'education not stated' };\n    const e = p.education.toLowerCase().replace('bcom', 'commerce');\n    const words = (cl.match(/[a-z]+/g) || []).filter(w => !STOP.has(w) && w.length > 3);\n    return { criterion: c, verdict: words.some(w => e.includes(w)) ? 'yes' : 'no', evidence: p.education };\n  }\n  for (const [k, syn] of Object.entries(SYN)) if (cl.includes(k) && syn.some(s => hasWord(t, s)))\n    return { criterion: c, verdict: 'yes', evidence: syn.filter(s => hasWord(t, s)).join(', ') };\n  const words = (cl.match(/[a-z&+.]+/g) || []).filter(w => !STOP.has(w) && w.length > 2 && !SYN[w]);\n  const hit = words.filter(w => hasWord(t, w));\n  return { criterion: c, verdict: hit.length ? 'yes' : 'no', evidence: hit.join(', ') || 'not in profile' };\n}\nconst ruleHook = (p, lang) => { const e = p.experience || []; const move = e.length > 1 && e[1].company !== e[0].company;\n  if (lang === 'ar') return move ? `انتقالك من ${e[1].company} إلى ${e[0].company}` : `شغلك في ${p.current_company}`;\n  return move ? `your move from ${e[1].company} to ${e[0].company}` : `your work at ${p.current_company}`; };\nfunction ruleVerdicts(prof, p) {\n  const must = (prof.must_haves || []).map(c => ruleVerdict(c, p));\n  const nice = (prof.nice_to_haves || []).map(c => ruleVerdict(c, p));\n  const t = ptext(p);\n  const target = (prof.targets || []).some(tg => { const tl = tg.toLowerCase();\n    return Object.entries(SYN).some(([k, s]) => tl.includes(k) && s.some(x => hasWord(t, x))) || hasWord(t, tl.replace(/s$/, '')); });\n  const gap = must.find(m => m.verdict === 'no');\n  const good = nice.filter(n => n.verdict === 'yes').map(n => n.criterion.split(/ or |\\(/)[0].trim());\n  const reason = `${p.years_experience ?? '?'} yrs, ${p.current_company}` + (gap ? `; fails: ${gap.criterion.toLowerCase()}` : good.length ? `; ${good.slice(0, 2).join(', ')}` : '');\n  return { must, nice, target_match: target, reason: reason.slice(0, 110), hook: ruleHook(p) };\n}\nfunction codeScore(v) {\n  const pts = (x) => (x.verdict === 'yes' ? 1 : x.verdict === 'unknown' ? 0.5 : 0);\n  let s = v.must.length ? 60 * v.must.reduce((a, x) => a + pts(x), 0) / v.must.length : 60;\n  s += v.nice.length ? 30 * v.nice.filter(x => x.verdict === 'yes').length / v.nice.length : 0;\n  s += v.target_match ? 10 : 0;\n  if (v.must.some(x => x.verdict === 'no')) s = Math.min(s, 40);          // a failed must-have caps the score at 40\n  return Math.round(s);\n}\n// a hook may only name things that are in the profile\nconst hookOk = (hook, p) => !!hook && hook.length <= 90 && !/https?:|@|\\d{3,}/.test(hook) &&\n  (hook.match(/(?<!^)\\b[A-Z][\\w&.-]+/g) || []).every(w => JSON.stringify(p).toLowerCase().includes(w.toLowerCase()));\n\n// Steps 4-5: pick the best matches up to each role's target, then invite within the daily and weekly caps.\n// Pacing: the day's remaining invites are spread over the remaining runs, so they never go out in one burst.\nconst plan = $('Plan sourcing').first().json;\nconst roles = rowsOf('Roles'), cands = rowsOf('Candidates'), acts = rowsOf('Actions');\nconst fresh = $('Score new profiles').isExecuted ? $('Score new profiles').all().map(i => i.json).filter(r => r._new) : [];\nconst out = [];\nconst emit = (to, row) => out.push({ json: { _to: to, ...row } });\nif (!plan.go) return [{ json: { _to: 'summary', note: plan.reason } }];\n\n// searched roles: remember the day\nfor (const id of plan.source) { const r = roles.find(x => x.role_id === id); emit('role_update', { id: r.id, last_sourced: today }); }\nfor (const s of $('LinkedIn search (mock)').isExecuted ? $('LinkedIn search (mock)').all() : [])\n  for (const p of s.json.profiles) emit('action', { day: today, kind: 'view', role_id: s.json.role_id, public_id: p.public_id, at: iso(NOW) });\n\n// caps\nconst sentToday = acts.filter(a => a.kind === 'invite' && a.day === today).length;\nconst sentWeek = acts.filter(a => a.kind === 'invite' && dt(a.at) >= NOW.minus({ days: 7 })).length;\nlet left = Math.max(0, Math.min(CFG.invites_per_day - sentToday, CFG.invites_per_week - sentWeek));\nconst runsLeft = Math.max(1, Math.ceil((18 - NOW.hour - NOW.minute / 60) / CFG.tick_hours));\nlet budget = Math.min(left, Math.ceil(left / runsLeft));\n// adaptive safety: if few people accept, slow down (LinkedIn watches acceptance rates)\nconst recent = cands.filter(c => c.invited_at && dt(c.invited_at) >= NOW.minus({ days: 14 }) && dt(c.invited_at) <= NOW.minus({ days: 3 }));\nconst accRate = recent.length ? recent.filter(c => c.connected_at).length / recent.length : 1;\nlet safety = '';\nif (recent.length >= 20 && accRate < 0.2) { budget = Math.floor(budget / 2); safety = `acceptance ${Math.round(accRate * 100)}%: invites halved`; }\n\n// candidate pool per role, best first (new rows have no id yet)\nconst all = [...cands, ...fresh];\nconst queues = roles.filter(r => plan.open.includes(r.role_id)).map(role => {\n  const mine = all.filter(c => c.role_id === role.role_id);\n  const contacted = mine.filter(c => [...ACTIVE, ...FINAL].includes(c.status)).length;\n  const room = Math.max(0, Number(role.target_count || 40) - contacted);\n  return { role, list: mine.filter(c => c.status === 'found' && c.needs_human !== 'yes').sort((a, b) => b.score - a.score).slice(0, room) };\n});\nconst changed = new Map();\nconst busy = new Set(cands.filter(c => ACTIVE.includes(c.status)).map(c => c.public_id));\nlet sent = 0;\n// round robin across roles so every open role moves forward every day\nwhile (sent < budget && queues.some(q => q.list.length)) {\n  for (const q of queues) {\n    if (sent >= budget) break;\n    const c = q.list.shift(); if (!c) continue;\n    if (busy.has(c.public_id)) continue;                                 // never two conversations with one person at once\n    const p = J(c.profile, {});\n    const already = cands.find(x => x.public_id === c.public_id && x.connected_at && x.status !== 'withdrawn');\n    if (already) {                                                      // already a connection: skip the invite, go straight to the job message\n      changed.set(c, { status: 'connected', connected_at: iso(NOW), human_note: 'already connected: no invite needed' });\n      busy.add(c.public_id); continue;\n    }\n    const lang = q.role.language === 'ar' ? 'ar' : 'en';\n    let hook = lang === 'ar' && !/[\\u0600-\\u06FF]/.test(c.hook || '') ? ruleHook(p, 'ar') : c.hook, text = fill(q.role.tpl_connection, roleVars(q.role, c, hook)), probs = messageProblems(text, 'connection', q.role, c);\n    if (probs.length && hook !== ruleHook(p, lang)) { hook = ruleHook(p, lang); text = fill(q.role.tpl_connection, roleVars(q.role, c, hook)); probs = messageProblems(text, 'connection', q.role, c); }\n    if (probs.length) { changed.set(c, { needs_human: 'yes', human_note: 'connection note failed checks: ' + probs.join('; ') }); continue; }\n    changed.set(c, { status: 'invited', invited_at: iso(NOW), hook });\n    busy.add(c.public_id); sent++;\n    emit('message', { role_id: c.role_id, public_id: c.public_id, name: c.name, direction: 'out', kind: 'connection', text,\n      receipt: `${receipt(probs)} · ${text.length}/${CFG.note_limit} chars · hook: ${hook === c.hook ? c.scored_by.split(' ')[0] : 'rules'}`, classification: '', at: iso(NOW) });\n    emit('action', { day: today, kind: 'invite', role_id: c.role_id, public_id: c.public_id, at: iso(NOW) });\n    emit('send_invite', { provider_id: c.provider_id, public_id: c.public_id, message: text });\n  }\n}\nfor (const c of fresh) { const { _new, ...row } = c; emit('cand_insert', { ...row, ...(changed.get(c) || {}) }); }\nfor (const [c, upd] of changed) if (c.id) emit('cand_update', { id: c.id, ...upd });\nemit('summary', { note: plan.reason, new_profiles: fresh.length, invites_sent: sent, invites_left_today: left - sent, safety,\n  clock: NOW.toFormat('ccc d LLL HH:mm') });\nreturn out;\n"
+   },
+   "id": "70e998a2-52d7-4f9a-89a3-082ab5829ba5",
+   "name": "Pick + invite",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2400,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'cand_insert').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "f9d8030c-daa5-4c33-b3a8-392be19f7b83",
+   "name": "→ new candidates",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    -160
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_candidates"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "id": "5ce4e559-8673-4bf4-9eca-4f8d8c232ca1",
+   "name": "Save: new candidates",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2860,
+    -160
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'cand_update').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "c461a720-e79e-4feb-a2d7-7ee2b07f1193",
+   "name": "→ candidate status",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    -20
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_candidates"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $json.id }}"
+      }
+     ]
+    }
+   },
+   "id": "19fe40db-2895-455c-a9a2-e06666211e9e",
+   "name": "Save: candidate status",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2860,
+    -20
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'role_update').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "1bfa425d-a752-4218-9a93-c64b28204178",
+   "name": "→ role searched today",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    120
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_roles"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $json.id }}"
+      }
+     ]
+    }
+   },
+   "id": "aa4a6d74-8cc6-4fd6-b991-3fcc50ad3b9b",
+   "name": "Save: role searched today",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2860,
+    120
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'message').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "f8bdc816-2c5a-4118-b26f-8d47b57d3772",
+   "name": "→ connection notes",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_messages"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "id": "e5ccb600-741e-43ed-bff4-9d01e582ed62",
+   "name": "Save: connection notes",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2860,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'action').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "330ae8b6-3af1-453e-aafa-03829c5b2edd",
+   "name": "→ actions (caps)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_actions"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "id": "6d5e69fd-6f7e-42cc-9ddc-672e1b1cde21",
+   "name": "Save: actions (caps)",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2860,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'send_invite').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "cb33d646-4821-4193-a8b7-e87bc260ddce",
+   "name": "→ invites to send",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    540
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Settings').first().json.unipile_dsn }}/api/v1/users/invite",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ account_id: $('Settings').first().json.unipile_account_id, provider_id: $json.provider_id, message: $json.message }) }}",
+    "options": {
+     "timeout": 30000,
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 90000
+      }
+     }
+    }
+   },
+   "id": "61684112-41ee-4975-b9ee-45c523a3d09e",
+   "name": "Send invite (Unipile, live)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2860,
+    540
+   ],
+   "disabled": true,
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Every hour, Sun-Thu 9-17": {
+   "main": [
+    [
+     {
+      "node": "Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Settings": {
+   "main": [
+    [
+     {
+      "node": "Roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Roles": {
+   "main": [
+    [
+     {
+      "node": "Candidates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Candidates": {
+   "main": [
+    [
+     {
+      "node": "Actions",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Run now (webhook)": {
+   "main": [
+    [
+     {
+      "node": "Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Actions": {
+   "main": [
+    [
+     {
+      "node": "Plan sourcing",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Plan sourcing": {
+   "main": [
+    [
+     {
+      "node": "Search a role today?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Search a role today?": {
+   "main": [
+    [
+     {
+      "node": "LinkedIn search (mock)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Pick + invite",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LinkedIn search (mock)": {
+   "main": [
+    [
+     {
+      "node": "Unipile search (live)",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Build AI prompt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build AI prompt": {
+   "main": [
+    [
+     {
+      "node": "Gemini: verdicts for each role",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gemini: verdicts for each role": {
+   "main": [
+    [
+     {
+      "node": "Score new profiles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Score new profiles": {
+   "main": [
+    [
+     {
+      "node": "Pick + invite",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pick + invite": {
+   "main": [
+    [
+     {
+      "node": "→ new candidates",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "→ candidate status",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "→ role searched today",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "→ connection notes",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "→ actions (caps)",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "→ invites to send",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ new candidates": {
+   "main": [
+    [
+     {
+      "node": "Save: new candidates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ candidate status": {
+   "main": [
+    [
+     {
+      "node": "Save: candidate status",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ role searched today": {
+   "main": [
+    [
+     {
+      "node": "Save: role searched today",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ connection notes": {
+   "main": [
+    [
+     {
+      "node": "Save: connection notes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ actions (caps)": {
+   "main": [
+    [
+     {
+      "node": "Save: actions (caps)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ invites to send": {
+   "main": [
+    [
+     {
+      "node": "Send invite (Unipile, live)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "saveManualExecutions": true
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ },
+ "tags": []
+}

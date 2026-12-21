@@ -172,6 +172,8 @@ fixtures/           32 fictional LinkedIn profiles
 dashboard.py        Streamlit dashboard
 scripts/            previews and the docs generator
 tests/              pytest suite
+n8n/                the same agent as n8n workflows (see n8n/README.md); n8n/demo/ is the single-file demo
+docs/               design, prompts, costs; Solution_Design.pdf and Prompts_and_Templates.pdf for sharing
 ```
 
 `uv run python scripts/make_docs.py` regenerates `docs/prompts_and_templates.md` and
