@@ -1,0 +1,743 @@
+{
+ "id": "ra0setup00000000",
+ "name": "0. Setup (run once)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## 0. Setup: run once\nCreates the 5 Data Tables, the settings row (caps, kill switch, dashboard key) and two approved demo roles for one fictional client.\nSafe to run again: nothing is duplicated.",
+    "height": 160,
+    "width": 560
+   },
+   "id": "b35afb81-e487-47b4-8c99-8dcc023857dd",
+   "name": "Note 0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -220
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "65005b77-210f-40d5-8587-bcca88d56c7f",
+   "name": "Run setup",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "table",
+    "operation": "create",
+    "tableName": "ra_settings",
+    "columns": {
+     "column": [
+      {
+       "name": "kill_switch",
+       "type": "string"
+      },
+      {
+       "name": "demo_clock",
+       "type": "string"
+      },
+      {
+       "name": "base_url",
+       "type": "string"
+      },
+      {
+       "name": "linkedin_mode",
+       "type": "string"
+      },
+      {
+       "name": "sender_name",
+       "type": "string"
+      },
+      {
+       "name": "model",
+       "type": "string"
+      },
+      {
+       "name": "invites_per_day",
+       "type": "number"
+      },
+      {
+       "name": "invites_per_week",
+       "type": "number"
+      },
+      {
+       "name": "messages_per_day",
+       "type": "number"
+      },
+      {
+       "name": "views_per_day",
+       "type": "number"
+      },
+      {
+       "name": "min_score",
+       "type": "number"
+      },
+      {
+       "name": "tick_hours",
+       "type": "number"
+      },
+      {
+       "name": "dashboard_key",
+       "type": "string"
+      },
+      {
+       "name": "unipile_dsn",
+       "type": "string"
+      },
+      {
+       "name": "unipile_account_id",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {
+     "createIfNotExists": true
+    }
+   },
+   "id": "5f112b2e-e48c-46ab-b8a6-b32942da70c5",
+   "name": "Create ra_settings",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    220,
+    0
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "resource": "table",
+    "operation": "create",
+    "tableName": "ra_roles",
+    "columns": {
+     "column": [
+      {
+       "name": "role_id",
+       "type": "string"
+      },
+      {
+       "name": "title",
+       "type": "string"
+      },
+      {
+       "name": "client",
+       "type": "string"
+      },
+      {
+       "name": "sisters",
+       "type": "string"
+      },
+      {
+       "name": "client_visible",
+       "type": "string"
+      },
+      {
+       "name": "exclusions",
+       "type": "string"
+      },
+      {
+       "name": "target_count",
+       "type": "number"
+      },
+      {
+       "name": "apply_method",
+       "type": "string"
+      },
+      {
+       "name": "apply_value",
+       "type": "string"
+      },
+      {
+       "name": "language",
+       "type": "string"
+      },
+      {
+       "name": "status",
+       "type": "string"
+      },
+      {
+       "name": "jd",
+       "type": "string"
+      },
+      {
+       "name": "profile",
+       "type": "string"
+      },
+      {
+       "name": "facts",
+       "type": "string"
+      },
+      {
+       "name": "translation_ar",
+       "type": "string"
+      },
+      {
+       "name": "tpl_connection",
+       "type": "string"
+      },
+      {
+       "name": "tpl_job",
+       "type": "string"
+      },
+      {
+       "name": "tpl_follow_up",
+       "type": "string"
+      },
+      {
+       "name": "approved",
+       "type": "string"
+      },
+      {
+       "name": "approved_by",
+       "type": "string"
+      },
+      {
+       "name": "approved_at",
+       "type": "string"
+      },
+      {
+       "name": "last_sourced",
+       "type": "string"
+      },
+      {
+       "name": "created_at",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {
+     "createIfNotExists": true
+    }
+   },
+   "id": "c545cc0a-7f4e-41be-be6f-49ced7857a7e",
+   "name": "Create ra_roles",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    420,
+    0
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "resource": "table",
+    "operation": "create",
+    "tableName": "ra_candidates",
+    "columns": {
+     "column": [
+      {
+       "name": "role_id",
+       "type": "string"
+      },
+      {
+       "name": "client",
+       "type": "string"
+      },
+      {
+       "name": "public_id",
+       "type": "string"
+      },
+      {
+       "name": "provider_id",
+       "type": "string"
+      },
+      {
+       "name": "name",
+       "type": "string"
+      },
+      {
+       "name": "headline",
+       "type": "string"
+      },
+      {
+       "name": "company",
+       "type": "string"
+      },
+      {
+       "name": "profile_url",
+       "type": "string"
+      },
+      {
+       "name": "profile",
+       "type": "string"
+      },
+      {
+       "name": "score",
+       "type": "number"
+      },
+      {
+       "name": "reason",
+       "type": "string"
+      },
+      {
+       "name": "hook",
+       "type": "string"
+      },
+      {
+       "name": "scored_by",
+       "type": "string"
+      },
+      {
+       "name": "verdicts",
+       "type": "string"
+      },
+      {
+       "name": "status",
+       "type": "string"
+      },
+      {
+       "name": "found_at",
+       "type": "string"
+      },
+      {
+       "name": "invited_at",
+       "type": "string"
+      },
+      {
+       "name": "connected_at",
+       "type": "string"
+      },
+      {
+       "name": "messaged_at",
+       "type": "string"
+      },
+      {
+       "name": "followed_up_at",
+       "type": "string"
+      },
+      {
+       "name": "replied_at",
+       "type": "string"
+      },
+      {
+       "name": "closed_at",
+       "type": "string"
+      },
+      {
+       "name": "needs_human",
+       "type": "string"
+      },
+      {
+       "name": "human_note",
+       "type": "string"
+      },
+      {
+       "name": "pending_reply",
+       "type": "string"
+      },
+      {
+       "name": "last_reply",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {
+     "createIfNotExists": true
+    }
+   },
+   "id": "bbf20344-f096-4570-bfc8-95f439a03719",
+   "name": "Create ra_candidates",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    620,
+    0
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "resource": "table",
+    "operation": "create",
+    "tableName": "ra_messages",
+    "columns": {
+     "column": [
+      {
+       "name": "role_id",
+       "type": "string"
+      },
+      {
+       "name": "public_id",
+       "type": "string"
+      },
+      {
+       "name": "name",
+       "type": "string"
+      },
+      {
+       "name": "direction",
+       "type": "string"
+      },
+      {
+       "name": "kind",
+       "type": "string"
+      },
+      {
+       "name": "text",
+       "type": "string"
+      },
+      {
+       "name": "receipt",
+       "type": "string"
+      },
+      {
+       "name": "classification",
+       "type": "string"
+      },
+      {
+       "name": "at",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {
+     "createIfNotExists": true
+    }
+   },
+   "id": "aa3fa0d6-dfe3-41ff-9c5c-12c82b2fc96e",
+   "name": "Create ra_messages",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    820,
+    0
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "resource": "table",
+    "operation": "create",
+    "tableName": "ra_actions",
+    "columns": {
+     "column": [
+      {
+       "name": "day",
+       "type": "string"
+      },
+      {
+       "name": "kind",
+       "type": "string"
+      },
+      {
+       "name": "role_id",
+       "type": "string"
+      },
+      {
+       "name": "public_id",
+       "type": "string"
+      },
+      {
+       "name": "at",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {
+     "createIfNotExists": true
+    }
+   },
+   "id": "b0fef177-479e-4fcb-a1c2-358e332e380f",
+   "name": "Create ra_actions",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1020,
+    0
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_settings"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "4418116f-bcab-4894-9a1d-5768b40ab5c8",
+   "name": "Settings",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1220,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_roles"
+    },
+    "returnAll": true,
+    "filters": {
+     "conditions": []
+    }
+   },
+   "id": "4ce8b296-84aa-4d07-987d-368c11089b34",
+   "name": "Roles",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1420,
+    0
+   ],
+   "executeOnce": true,
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const TEMPLATES = {\n  en: {\n    connection: \"Hi {first_name}, I noticed {hook}. I'm hiring a {role_title} in {city} for {company_description} and thought of you. Open to connect?\",\n    job: \"Thanks for connecting, {first_name}.\\n\\nI'm recruiting for {company_description}, who are hiring a {role_title}:\\n{facts_line}\\n\\n{cta}\\n\\nHappy to answer any questions here.\\n{sender_name}, Native\",\n    follow_up: \"Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. If the timing isn't right, no problem at all; just tell me and I won't message again.\",\n  },\n  ar: {\n    connection: 'أهلاً {first_name}، لفت نظري {hook}. بنرشّح حالياً لوظيفة {role_title} في {city} لدى {company_description}، وحسيت إن خبرتك مناسبة. يسعدني نتواصل.',\n    job: 'شكراً على قبول الدعوة يا {first_name}.\\n\\nبنرشّح لوظيفة {role_title} لدى {company_description}:\\n{facts_line}\\n\\n{cta}\\n\\nلو عندك أي سؤال، اكتبلي هنا.\\n{sender_name}، Native',\n    follow_up: 'أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.',\n  },\n};\n\n// ===== shared helpers (the same block is at the top of every Code node that needs it) =====\nconst TZ = 'Africa/Cairo';\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json).filter(r => r && r.id != null); } catch (e) { return []; } };\nconst S = rowsOf('Settings')[0] || {};\nconst NOW = S.demo_clock ? DateTime.fromISO(S.demo_clock, { zone: TZ }) : DateTime.now().setZone(TZ);\nconst CFG = {\n  invites_per_day: Number(S.invites_per_day ?? 15), invites_per_week: Number(S.invites_per_week ?? 75),\n  messages_per_day: Number(S.messages_per_day ?? 25), views_per_day: Number(S.views_per_day ?? 60),\n  min_score: Number(S.min_score ?? 60), tick_hours: Number(S.tick_hours || 1), note_limit: 200,\n  follow_up_after_working_days: 2, no_response_after_working_days: 3, withdraw_invite_after_days: 21,\n  not_interested_block_days: 90, sender_name: S.sender_name || 'Yara', model: S.model || 'gemini-3.8-flash',\n};\nconst WORKDAYS = [7, 1, 2, 3, 4];                       // Luxon: 7 = Sunday ... 4 = Thursday\nconst inWorkingHours = (t) => WORKDAYS.includes(t.weekday) && t.hour >= 9 && t.hour < 18;\nconst addWorkingDays = (t, n) => { let d = t, k = 0; while (k < n) { d = d.plus({ days: 1 }); if (WORKDAYS.includes(d.weekday)) k++; } return d; };\nconst iso = (t) => t.toISO({ suppressMilliseconds: true });\nconst dt = (s) => (s ? DateTime.fromISO(s, { zone: TZ }) : null);\nconst today = NOW.toISODate();\nconst J = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };\nconst list = (s) => String(s || '').split(/[,\\n]/).map(x => x.trim()).filter(Boolean);\nconst killed = String(S.kill_switch || 'off').toLowerCase() === 'on';\nconst ACTIVE = ['invited', 'connected', 'messaged', 'followed_up', 'replied'];\nconst FINAL = ['applied', 'not_interested', 'no_response', 'withdrawn'];\nconst NOT_PICKED = ['below_threshold', 'other_role'];\n\n// ---- templates (one {hook} slot written by AI, the rest is code) ----\nconst CTA = {\n  en: { link: ['If it sounds interesting, you can apply in a couple of minutes here: {apply_value}', 'you can apply here: {apply_value} (it takes a couple of minutes)'],\n        email: ['If it sounds interesting, please send your CV to {apply_value} with \"{role_title}\" in the subject.', 'you can send your CV to {apply_value}'],\n        linkedin_cv: [\"If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.\", 'you can simply reply here with your CV'] },\n  ar: { link: ['لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: {apply_value}', 'تقدر تقدّم من هنا: {apply_value} (مش هياخد غير دقيقتين)'],\n        email: ['لو الفرصة مناسبة ليك، ابعت السي في على {apply_value} واكتب \"{role_title}\" في العنوان.', 'تقدر تبعت السي في على {apply_value}'],\n        linkedin_cv: ['لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.', 'تقدر تبعت السي في هنا في الشات'] },\n};\nconst LABELS = { en: ['Location', 'Hours', 'Main work'], ar: ['المكان', 'المواعيد', 'طبيعة الشغل'] };\nconst PH = /\\{([a-z_]+)\\}/g;\nfunction roleVars(role, cand, hook) {\n  const lang = role.language === 'ar' ? 'ar' : 'en';\n  const f = J(role.facts, {});\n  const tr = lang === 'ar' ? J(role.translation_ar, {}) : {};\n  const title = tr.role_title || role.title;\n  const [cta, ctaShort] = CTA[lang][role.apply_method] || CTA[lang].link;\n  const fmt = (s) => s.replace('{apply_value}', role.apply_value || '').replace('{role_title}', title);\n  const [lLoc, lHrs, lWork] = LABELS[lang];\n  const loc = tr.location || [f.location, f.work_mode, f.employment_type].filter(Boolean).join(', ');\n  const facts = [loc && `- ${lLoc}: ${loc}`, (tr.working_hours || f.working_hours) && `- ${lHrs}: ${tr.working_hours || f.working_hours}`,\n                 (tr.main_work || f.main_work) && `- ${lWork}: ${String(tr.main_work || f.main_work).replace(/\\.$/, '')}`].filter(Boolean).join('\\n');\n  return {\n    first_name: cand && cand.name ? cand.name.split(' ')[0] : 'there', hook: hook || '',\n    role_title: title, city: tr.city || f.city || 'Cairo', location: loc,\n    company_description: role.client_visible === 'yes' ? role.client : (tr.company_description || f.company_description || 'our client'),\n    facts_line: facts, cta: fmt(cta), cta_short: fmt(ctaShort), sender_name: CFG.sender_name,\n  };\n}\nconst fill = (tpl, v) => String(tpl || '').replace(PH, (m, k) => (v[k] != null ? String(v[k]) : m));\nfunction messageProblems(text, kind, role, cand) {\n  const p = [];\n  if (/\\{[a-z_]+\\}/.test(text)) p.push('unfilled placeholder');\n  if (kind === 'connection' && text.length > CFG.note_limit) p.push(`note is ${text.length} chars, limit ${CFG.note_limit}`);\n  if (kind === 'connection' && /https?:\\/\\/|\\S+@\\S+/.test(text)) p.push('link or email in connection note');\n  if (role.client_visible !== 'yes') for (const n of [role.client, ...list(role.sisters)])\n    if (n && text.toLowerCase().includes(n.toLowerCase())) p.push(`confidential client name \"${n}\" in message`);\n  const allowed = [role.jd, role.facts, role.translation_ar, role.apply_value, cand ? cand.profile : ''].join(' ');\n  for (const num of text.match(/\\d+(?:[.,:]\\d+)?/g) || []) if (!allowed.includes(num)) p.push(`number ${num} is not in the JD or the profile`);\n  return p;\n}\nconst receipt = (checks) => (checks.length ? 'BLOCKED: ' + checks.join('; ') : 'checked: length, placeholders, client name, numbers');\n// ===== end of shared helpers =====\n\n// Seeds the settings row and two approved demo roles for the same (fictional) client.\nconst out = [];\nif (!rowsOf('Settings').length) out.push({ json: { _to: 'settings', kill_switch: 'off', demo_clock: '', base_url: 'http://localhost:5678',\n  linkedin_mode: 'mock', sender_name: 'Yara', model: 'gemini-3.8-flash', invites_per_day: 15, invites_per_week: 75, messages_per_day: 25,\n  views_per_day: 60, min_score: 60, tick_hours: 1, dashboard_key: [...Array(16)].map(() => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join(''),\n  unipile_dsn: '', unipile_account_id: '' } });\nconst have = rowsOf('Roles').map(r => r.role_id);\nfor (const r of [{\"role_id\": \"nile-senior-accountant\", \"title\": \"Senior Accountant\", \"client\": \"Nile Harvest Foods\", \"sisters\": \"Delta Dairy Co, Nile Harvest Logistics\", \"client_visible\": \"no\", \"exclusions\": \"\", \"target_count\": 20, \"apply_method\": \"link\", \"apply_value\": \"https://native.example/jobs/senior-accountant-cairo\", \"language\": \"en\", \"jd\": \"Senior Accountant - Cairo (New Cairo office), full time, on site, Sunday to Thursday, 9:00 to 17:00.\\n\\nOur client, a leading FMCG manufacturer in Egypt, is hiring a Senior Accountant to join its\\nfinance team of 12 and report to the Financial Controller.\\n\\nResponsibilities\\n- Own the monthly close for two legal entities, including accruals, prepayments and reconciliations.\\n- Prepare monthly management accounts and IFRS financial statements.\\n- Review AP and AR entries and supervise two junior accountants.\\n- Prepare VAT and withholding tax returns and support the external audit.\\n- Improve close processes in SAP S/4HANA.\\n\\nRequirements\\n- 4 to 6 years of accounting experience, ideally part in audit or FMCG.\\n- Bachelor's degree in accounting or commerce.\\n- Based in Cairo or Giza.\\n- Strong Excel; SAP or Oracle experience preferred.\\n- CMA or CPA (completed or in progress) is a plus.\\n- Good English, written and spoken.\\n\\nBenefits\\n- Private medical insurance, social insurance, transportation allowance.\", \"profile\": \"{\\\"titles\\\": [\\\"Senior Accountant\\\", \\\"Accountant\\\", \\\"Audit Senior\\\"], \\\"skills\\\": [\\\"IFRS\\\", \\\"SAP\\\", \\\"Month-end close\\\"], \\\"years_min\\\": 4, \\\"years_max\\\": 6, \\\"locations\\\": [\\\"Cairo\\\", \\\"Giza\\\"], \\\"must_haves\\\": [\\\"4 to 6 years of accounting experience\\\", \\\"Accounting or commerce degree\\\", \\\"Based in Cairo or Giza\\\"], \\\"nice_to_haves\\\": [\\\"Big 4 experience\\\", \\\"CMA or CPA (or in progress)\\\", \\\"SAP or Oracle ERP\\\", \\\"IFRS reporting\\\"], \\\"targets\\\": [\\\"Big 4 firms\\\", \\\"FMCG\\\", \\\"banks\\\"], \\\"keywords\\\": \\\"Senior Accountant IFRS\\\", \\\"boolean_query\\\": \\\"(\\\\\\\"Senior Accountant\\\\\\\" OR \\\\\\\"Audit Senior\\\\\\\") AND (IFRS OR SAP) AND (Cairo OR Giza)\\\"}\", \"facts\": \"{\\\"company_description\\\": \\\"a leading FMCG manufacturer in Egypt\\\", \\\"city\\\": \\\"Cairo\\\", \\\"location\\\": \\\"Cairo (New Cairo office)\\\", \\\"work_mode\\\": \\\"on site\\\", \\\"employment_type\\\": \\\"full time\\\", \\\"working_hours\\\": \\\"Sunday to Thursday, 9:00 to 17:00\\\", \\\"main_work\\\": \\\"Own the monthly close for two legal entities, including accruals, prepayments and reconciliations\\\", \\\"salary\\\": null, \\\"benefits\\\": [\\\"Private medical insurance\\\", \\\"social insurance\\\", \\\"transportation allowance\\\"]}\", \"translation_ar\": \"{}\"}, {\"role_id\": \"nile-financial-analyst\", \"title\": \"Financial Analyst\", \"client\": \"Nile Harvest Foods\", \"sisters\": \"Delta Dairy Co, Nile Harvest Logistics\", \"client_visible\": \"no\", \"exclusions\": \"\", \"target_count\": 8, \"apply_method\": \"email\", \"apply_value\": \"careers@native.example\", \"language\": \"en\", \"jd\": \"Financial Analyst - Cairo (New Cairo office), full time, hybrid (3 days on site), Sunday to Thursday.\\n\\nOur client, a leading FMCG manufacturer in Egypt, is hiring a Financial Analyst to support\\nbudgeting, forecasting and monthly performance reporting for the commercial team.\\n\\nRequirements\\n- 2 to 5 years in FP&A or financial analysis.\\n- Degree in finance, accounting or commerce.\\n- Based in Cairo or Giza.\\n- Advanced Excel; Power BI is a plus. CFA progress is a plus.\\n\\nBenefits\\n- Private medical insurance, social insurance.\", \"profile\": \"{\\\"titles\\\": [\\\"Financial Analyst\\\", \\\"FP&A Analyst\\\"], \\\"skills\\\": [\\\"Excel\\\", \\\"Power BI\\\"], \\\"years_min\\\": 2, \\\"years_max\\\": 5, \\\"locations\\\": [\\\"Cairo\\\", \\\"Giza\\\"], \\\"must_haves\\\": [\\\"2 to 5 years in FP&A or financial analysis\\\", \\\"Finance, accounting or commerce degree\\\", \\\"Based in Cairo or Giza\\\"], \\\"nice_to_haves\\\": [\\\"CFA level passed\\\", \\\"Power BI or advanced Excel modelling\\\", \\\"FMCG experience\\\"], \\\"targets\\\": [\\\"FMCG\\\", \\\"banks\\\", \\\"Big 4 firms\\\"], \\\"keywords\\\": \\\"Financial Analyst FP&A\\\", \\\"boolean_query\\\": \\\"(\\\\\\\"Financial Analyst\\\\\\\" OR \\\\\\\"FP&A\\\\\\\") AND (Excel OR \\\\\\\"Power BI\\\\\\\") AND (Cairo OR Giza)\\\"}\", \"facts\": \"{\\\"company_description\\\": \\\"a leading FMCG manufacturer in Egypt\\\", \\\"city\\\": \\\"Cairo\\\", \\\"location\\\": \\\"Cairo (New Cairo office)\\\", \\\"work_mode\\\": \\\"hybrid (3 days on site)\\\", \\\"employment_type\\\": \\\"full time\\\", \\\"working_hours\\\": \\\"Sunday to Thursday\\\", \\\"main_work\\\": \\\"Support budgeting, forecasting and monthly performance reporting for the commercial team\\\", \\\"salary\\\": null, \\\"benefits\\\": [\\\"Private medical insurance\\\", \\\"social insurance\\\"]}\", \"translation_ar\": \"{}\"}]) if (!have.includes(r.role_id)) out.push({ json: { _to: 'role', ...r, tpl_connection: TEMPLATES.en.connection, tpl_job: TEMPLATES.en.job,\n  tpl_follow_up: TEMPLATES.en.follow_up, approved: 'yes', approved_by: 'Demo setup', approved_at: iso(NOW), status: 'open', last_sourced: '', created_at: iso(NOW) } });\nreturn out.length ? out : [{ json: { _to: 'none', note: 'already set up' } }];\n"
+   },
+   "id": "610c5b6b-95db-4cba-9f97-ebb3bf726638",
+   "name": "Seed settings + demo roles",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1660,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'settings').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "2be69fcf-48c3-46f2-9a0e-3694d1fc226d",
+   "name": "→ settings",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1880,
+    -100
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_settings"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "id": "14d297d0-40f1-4d05-9a2e-93f87b83d3fc",
+   "name": "Save: settings",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2100,
+    -100
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return $input.all().filter(i => i.json._to === 'role').map(i => { const { _to, ...row } = i.json; return { json: row }; });\n"
+   },
+   "id": "1b7b9f9b-d604-44b7-a652-da7ed1e28f5d",
+   "name": "→ demo roles",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1880,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "ra_roles"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "id": "0642c423-e028-4e5f-b31b-dc653cf01d6c",
+   "name": "Save: demo roles",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2100,
+    100
+   ]
+  }
+ ],
+ "connections": {
+  "Run setup": {
+   "main": [
+    [
+     {
+      "node": "Create ra_settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Create ra_settings": {
+   "main": [
+    [
+     {
+      "node": "Create ra_roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Create ra_roles": {
+   "main": [
+    [
+     {
+      "node": "Create ra_candidates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Create ra_candidates": {
+   "main": [
+    [
+     {
+      "node": "Create ra_messages",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Create ra_messages": {
+   "main": [
+    [
+     {
+      "node": "Create ra_actions",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Create ra_actions": {
+   "main": [
+    [
+     {
+      "node": "Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Settings": {
+   "main": [
+    [
+     {
+      "node": "Roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Roles": {
+   "main": [
+    [
+     {
+      "node": "Seed settings + demo roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Seed settings + demo roles": {
+   "main": [
+    [
+     {
+      "node": "→ settings",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "→ demo roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ settings": {
+   "main": [
+    [
+     {
+      "node": "Save: settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ demo roles": {
+   "main": [
+    [
+     {
+      "node": "Save: demo roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "saveManualExecutions": true
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ },
+ "tags": []
+}
