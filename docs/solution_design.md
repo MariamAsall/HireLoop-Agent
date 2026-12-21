@@ -25,7 +25,7 @@ is reopened.
                                                            |-- replies.py   classify, answer, escalate
                                                            |-- guard.py     every LinkedIn action goes through here
                                                            v
-                                              adapters/  mock (demo)  |  unipile (real test account)
+                                              adapters/  mock (demo) | selfhosted (free) | unipile (paid)
                                                            |
                        SQLite (data/recruiter.db) <────────┘──> dashboard.py (Streamlit), sheets.py (CSV / Google Sheet)
 ```
@@ -68,9 +68,10 @@ of that client will contact them.
 | Official LinkedIn APIs | People search and messaging are only open to approved Talent Solutions partners. Not available to a prototype. |
 | Browser agent (Playwright or an AI browser) | Fragile when the page changes, slow, and it looks like automation (headless browsers, odd timing). Highest ban risk. |
 | No-code tool (n8n or Make with a LinkedIn plug-in) | Quick to set up, but the caps, pacing, approvals and checks would be hard to control and test. |
-| **Unipile API (chosen)** | It acts through the account's own session, gives a clean REST API for search, profiles, invitations, messages and webhooks, and has a free trial. All the logic stays in our own tested code. |
+| **Unipile API (paid option)** | It acts through the account's own session, gives a clean REST API for search, profiles, invitations, messages and webhooks, and has a free trial. All the logic stays in our own tested code. |
+| **Open-source `linkedin-api` library (free option)** | Same adapter interface, no monthly fee. It uses the account's session cookie against LinkedIn's private web endpoints, so it breaks with LinkedIn changes more often, has no webhooks (the adapter polls with read-only calls) and cannot withdraw invitations. Higher ban risk than Unipile. |
 
-**Risk.** Any automation, Unipile included, is against LinkedIn's user agreement. An account can be
+**Risk.** Any automation, Unipile and the free library included, is against LinkedIn's user agreement. An account can be
 restricted or banned. Here is how each part of the risk is reduced:
 
 - **Volume:** configurable daily and weekly caps that start below LinkedIn's known limits (see the README
