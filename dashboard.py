@@ -210,7 +210,8 @@ h1, h2, h3, h4 {{color: {HEAD};}}
 .st-key-topbar {{background: {CARD}; border: 1px solid {LINE}; border-radius: 18px; padding: 8px 14px;
   margin-bottom: 18px; position: sticky; top: 8px; z-index: 50;}}
 .logo {{height: 28px; display: block; margin: 2px 0 0 4px;}}
-.st-key-topbar [data-testid="stPageLink"] a {{border-radius: 999px; padding: 7px 12px; justify-content: center;}}
+.st-key-topbar [data-testid="stPageLink"] a {{border-radius: 999px; padding: 7px 13px; justify-content: center;}}
+.st-key-topbar [data-testid="stPageLink"] a [data-testid="stIconMaterial"] {{display: none;}}
 .st-key-topbar [data-testid="stPageLink"] a span, .st-key-topbar [data-testid="stPageLink"] a p {{
   font-weight: 600; font-size: .93rem; color: {TEXT}; white-space: nowrap;}}
 .st-key-topbar [data-testid="stPageLink"] a:hover {{background: {SURFACE};}}
@@ -389,7 +390,7 @@ def agent_popover() -> None:
     dot, head, sub = agent_state()
     st.html(f"<style>.st-key-agent button p::first-letter {{color: {dot};}}</style>")
     with st.container(key="agent"):
-        with st.popover(f"● Agent: {head}", width="stretch"):
+        with st.popover(f"● {head}", width="stretch"):
             st.html(f"<div style='font-weight:700;color:{HEAD}'><span style='color:{dot}'>●</span> {head}</div>"
                     f"<div style='color:{MUTED};font-size:.85rem'>{sub}</div>")
             kill_now = bool(get_setting(conn, "kill_switch", False))
@@ -408,7 +409,7 @@ def agent_popover() -> None:
                 st.warning(f"Limits halved: {slow}")
 
 
-SLUGS = ["", "activity", "candidates", "conversations", "roles"]
+SLUGS = ["", "dashboard", "candidates", "conversations", "roles", "talent-pool"]
 
 
 def theme_button() -> None:
@@ -585,65 +586,242 @@ def period_name(t: pd.Timestamp, by: str) -> str:
     return f"{t:%a %d %b}"
 
 
-def activity() -> None:
-    st.html("<div class='ptitle'>Activity</div>")
-    a, b = st.columns([1, 1.4])
-    by = a.segmented_control("Group by", ["Day", "Week", "Month"], default="Day", label_visibility="collapsed",
-                             key="act_by") or "Day"
-    rid = b.selectbox("Role", ["all"] + [r["id"] for r in roles], label_visibility="collapsed", key="act_role",
-                      format_func=lambda x: "All roles" if x == "all" else role_label(x))
+# ---------- cost model (numbers from docs/cost_estimate.md, prices checked 20 Dec 2026) ----------
+# For 50 candidates the agent makes ~255k input and ~97k output tokens; ~4k/2k of that is per role (intake and
+# templates), the rest grows with the number of candidates. One LinkedIn sender account carries ~300 invites a
+# month; its fixed cost (Sales Navigator yearly + Unipile minimum) is ~$145 a month.
+COST_SIZES = [10, 50, 100, 500]
+TOKENS_FIXED = (4_000, 2_000)
+TOKENS_PER_CANDIDATE = ((255_000 - 4_000) / 50, (97_000 - 2_000) / 50)
+MODELS = {"Gemini Flash": (1.50, 9.00), "Gemini Flash-Lite": (0.25, 1.50)}
+ACCOUNT_MONTHLY, INVITES_PER_MONTH = 145.0, 300
+
+
+def cost_rows(model: str) -> pd.DataFrame:
+    price_in, price_out = MODELS[model]
+    rows = []
+    for n in COST_SIZES:
+        tin = TOKENS_FIXED[0] + TOKENS_PER_CANDIDATE[0] * n
+        tout = TOKENS_FIXED[1] + TOKENS_PER_CANDIDATE[1] * n
+        ai = tin / 1e6 * price_in + tout / 1e6 * price_out
+        tools = ACCOUNT_MONTHLY * n / INVITES_PER_MONTH
+        months = n / INVITES_PER_MONTH
+        rows.append({"Candidates": n, "AI": ai, "LinkedIn + Unipile": tools, "Total": ai + tools,
+                     "Per candidate": (ai + tools) / n,
+                     "Time on one account": f"{max(1, round(months * 22))} working days" if months < 1
+                     else f"{months:.1f} months"})
+    return pd.DataFrame(rows)
+
+
+def stat(col, value, name, sub: str = "", colour: str = "") -> None:
+    col.html(f"<div class='num'><div class='v' style='{f'color:{colour}' if colour else ''}'>{value}</div>"
+             f"<div class='l'>{name}</div>" + (f"<div class='d' style='color:{MUTED}'>{sub}</div>" if sub else "")
+             + "</div>")
+
+
+def chart_cfg(ch, height: int):
+    return ch.properties(height=height, background="transparent").configure(font="Montserrat").configure_view(
+        stroke=None).configure_axis(labelColor=TEXT, titleColor=MUTED, gridColor=LINE, domain=False, ticks=False)
+
+
+def dashboard_page() -> None:
+    st.html("<div class='ptitle'>Dashboard</div>")
+    rid = st.selectbox("Role", ["all"] + [r["id"] for r in roles], label_visibility="collapsed", key="dash_role",
+                       format_func=lambda x: "All roles" if x == "all" else role_label(x))
+    frame = df_all if rid == "all" else df_all[df_all["role_id"] == rid]
+    c = counts(frame)
+    k = st.columns(5)
+    stat(k[0], c["invited"], "Invites sent")
+    stat(k[1], pct(c["accepted"], c["invited"]), "Acceptance rate", f"{c['accepted']} of {c['invited']}")
+    stat(k[2], pct(c["replied"], c["messaged"]), "Reply rate", f"{c['replied']} of {c['messaged']}")
+    stat(k[3], c["applied"], "Applications", f"{pct(c['applied'], c['contacted'])} of contacted")
+    stat(k[4], len(frame), "Shortlisted", f"{int((frame['source'] == 'pool').sum())} from the pool")
+
+    main = "#7FA6CC" if DARK else NAVY
+    heading("By role")
+    per = []
+    for r in roles:
+        cc = counts(df_all[df_all["role_id"] == r["id"]])
+        per.append({"role": role_label(r["id"]), "Applications": cc["applied"], "Replies": cc["replied"],
+                    "Contacted": cc["contacted"],
+                    "Acceptance": cc["accepted"] / cc["invited"] if cc["invited"] else None,
+                    "Reply rate": cc["replied"] / cc["messaged"] if cc["messaged"] else None})
+    per = pd.DataFrame(per)
+    a, b = st.columns(2)
+    with a, st.container(border=True):
+        st.markdown("**Applications per role**")
+        long = per.melt(id_vars="role", value_vars=["Contacted", "Replies", "Applications"], var_name="what",
+                        value_name="n")
+        whats = ["Contacted", "Replies", "Applications"]
+        ch = alt.Chart(long).mark_bar(cornerRadiusEnd=5, height=14).encode(
+            y=alt.Y("role:N", title=None, axis=alt.Axis(labelLimit=200)), yOffset=alt.YOffset("what:N", sort=whats),
+            x=alt.X("n:Q", title=None),
+            color=alt.Color("what:N", sort=whats, title=None,
+                            scale=alt.Scale(domain=whats, range=[main, TEAL, AMBER]),
+                            legend=alt.Legend(orient="top", labelColor=TEXT)),
+            tooltip=["role", "what", "n"])
+        st.altair_chart(chart_cfg(ch, 260), width="stretch")
+    with b, st.container(border=True):
+        st.markdown("**Acceptance and reply rate per role**")
+        long = per.melt(id_vars="role", value_vars=["Acceptance", "Reply rate"], var_name="what",
+                        value_name="rate").dropna()
+        ch = alt.Chart(long).mark_bar(cornerRadiusEnd=5, height=16).encode(
+            y=alt.Y("role:N", title=None, axis=alt.Axis(labelLimit=200)), yOffset="what:N",
+            x=alt.X("rate:Q", title=None, axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
+            color=alt.Color("what:N", title=None, scale=alt.Scale(domain=["Acceptance", "Reply rate"],
+                                                                  range=[TEAL, AMBER]),
+                            legend=alt.Legend(orient="top", labelColor=TEXT)),
+            tooltip=["role", "what", alt.Tooltip("rate:Q", format=".0%")])
+        st.altair_chart(chart_cfg(ch, 260), width="stretch")
+
+    a, b = st.columns(2)
+    with a, st.container(border=True):
+        st.markdown("**Where candidates are now**")
+        grp = frame["status"].map(lambda s: GROUPS[STATUS.get(s, ('', 'closed'))[1]]).value_counts().reset_index()
+        grp.columns = ["group", "n"]
+        order = ["In progress", "Replied", "Applied", "Closed"]
+        base = alt.Chart(grp).encode(
+            theta=alt.Theta("n:Q", stack=True),
+            color=alt.Color("group:N", sort=order, title=None,
+                            scale=alt.Scale(domain=order, range=[main, TEAL, AMBER, "#B8C2CE" if not DARK else "#3A4F66"]),
+                            legend=alt.Legend(orient="right", labelColor=TEXT, labelFontSize=12)),
+            tooltip=["group", "n"])
+        donut = base.mark_arc(innerRadius=62, outerRadius=105, cornerRadius=4, padAngle=0.015)
+        st.altair_chart(chart_cfg(donut, 250), width="stretch")
+    with b, st.container(border=True):
+        st.markdown("**Match scores**")
+        sc = frame[["score"]].dropna()
+        ch = alt.Chart(sc).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, color=TEAL).encode(
+            x=alt.X("score:Q", bin=alt.Bin(step=10, extent=[0, 100]), title="Match (out of 100)"),
+            y=alt.Y("count():Q", title=None), tooltip=[alt.Tooltip("count():Q", title="People")])
+        rule = alt.Chart(pd.DataFrame({"x": [cfg["workflow"]["min_score_to_contact"]]})).mark_rule(
+            color=AMBER, strokeDash=[5, 4], size=2).encode(x="x:Q")
+        st.altair_chart(chart_cfg(ch + rule, 250), width="stretch")
+
+    heading("Activity")
+    by = st.segmented_control("Group by", ["Day", "Week", "Month"], default="Day", label_visibility="collapsed",
+                              key="act_by") or "Day"
     ev = activity_events(None if rid == "all" else rid)
-    if not len(ev):
-        st.info("No activity yet.")
-        return
-    ev["period"] = bucket(ev["ts"], by)
-    table = ev.pivot_table(index="period", columns="metric", values="ts", aggfunc="count", fill_value=0)
-    for col, _ in METRICS:
-        if col not in table:
-            table[col] = 0
-    table = table[[c for c, _ in METRICS]].sort_index()
+    if len(ev):
+        ev["period"] = bucket(ev["ts"], by)
+        table = ev.pivot_table(index="period", columns="metric", values="ts", aggfunc="count", fill_value=0)
+        for col, _ in METRICS:
+            if col not in table:
+                table[col] = 0
+        table = table[[cc for cc, _ in METRICS]].sort_index()
+        with st.container(border=True):
+            keep = ["found_at", "invited_at", "replied_at", "applied_at"]
+            long = table.reset_index().melt(id_vars="period", var_name="metric", value_name="n")
+            long = long[long["metric"].isin(keep)]
+            long["what"] = long["metric"].map(NAMES)
+            long["label"] = long["period"].map(lambda t: period_name(t, by))
+            order = [period_name(t, by) for t in table.index]
+            whats = [NAMES[kk] for kk in keep]
+            ch = alt.Chart(long).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
+                x=alt.X("label:N", sort=order, title=None, axis=alt.Axis(labelAngle=0 if by != "Day" else -35,
+                                                                         labelLimit=140)),
+                xOffset=alt.XOffset("what:N", sort=whats), y=alt.Y("n:Q", title=None),
+                color=alt.Color("what:N", sort=whats, title=None,
+                                scale=alt.Scale(domain=whats, range=[main, "#3E6A97" if DARK else "#9DBAD6", TEAL, AMBER]),
+                                legend=alt.Legend(orient="top", labelColor=TEXT, labelFontSize=12)),
+                tooltip=[alt.Tooltip("label:N", title=by), alt.Tooltip("what:N", title="What"),
+                         alt.Tooltip("n:Q", title="Count")])
+            st.altair_chart(chart_cfg(ch, 280), width="stretch")
+        with st.expander(f"Numbers per {by.lower()}"):
+            out = table.sort_index(ascending=False).reset_index()
+            out.insert(0, by, out["period"].map(lambda t: period_name(t, by)))
+            st.dataframe(out.drop(columns="period").rename(columns=NAMES), hide_index=True, width="stretch")
 
-    last, prev = table.iloc[-1], (table.iloc[-2] if len(table) > 1 else None)
-    heading(f"Latest {by.lower()}", period_name(table.index[-1], by))
-    show = [("screened", "Screened"), ("found_at", "Shortlisted"), ("invited_at", "Invites"),
-            ("replied_at", "Replies"), ("applied_at", "Applied")]
-    for col, (key, name) in zip(st.columns(len(show)), show):
-        v = int(last[key])
-        delta = ""
-        if prev is not None:
-            d = v - int(prev[key])
-            colour = "#3FA66B" if d > 0 else (MUTED if d == 0 else "#E0605A")
-            delta = f"<div class='d' style='color:{colour}'>{'+' if d > 0 else ''}{d} vs previous</div>"
-        col.html(f"<div class='num'><div class='v'>{v}</div><div class='l'>{name}</div>{delta}</div>")
+    heading("Cost estimate per role", "AI + LinkedIn tools")
+    model = st.segmented_control("Model", list(MODELS), default="Gemini Flash", key="cost_model",
+                                 label_visibility="collapsed") or "Gemini Flash"
+    cr = cost_rows(model)
+    k = st.columns(len(COST_SIZES))
+    for col, (_, row) in zip(k, cr.iterrows()):
+        stat(col, f"${row['Total']:,.0f}" if row["Total"] >= 10 else f"${row['Total']:,.2f}",
+             f"{row['Candidates']} candidates", f"AI ${row['AI']:,.2f} · tools ${row['LinkedIn + Unipile']:,.0f}")
+    a, b = st.columns([1.2, 1])
+    with a, st.container(border=True):
+        long = cr.melt(id_vars="Candidates", value_vars=["AI", "LinkedIn + Unipile"], var_name="part", value_name="usd")
+        long["size"] = long["Candidates"].astype(str)
+        ch = alt.Chart(long).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=46).encode(
+            x=alt.X("size:N", sort=[str(n) for n in COST_SIZES], title="Candidates", axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("usd:Q", title=None, axis=alt.Axis(format="$,.0f")),
+            color=alt.Color("part:N", title=None, scale=alt.Scale(domain=["AI", "LinkedIn + Unipile"],
+                                                                  range=[AMBER, main]),
+                            legend=alt.Legend(orient="top", labelColor=TEXT)),
+            tooltip=["size", "part", alt.Tooltip("usd:Q", format="$,.2f")])
+        st.altair_chart(chart_cfg(ch, 260), width="stretch")
+    with b:
+        show = cr.copy()
+        for col in ("AI", "LinkedIn + Unipile", "Total", "Per candidate"):
+            show[col] = show[col].map(lambda v: f"${v:,.2f}")
+        st.dataframe(show, hide_index=True, width="stretch")
+        st.caption("One sender account (Sales Navigator yearly + Unipile) ≈ $145 a month for ~300 invites. "
+                   "Gemini free tier = $0 AI. Details in docs/cost_estimate.md.")
 
-    heading("Over time")
-    with st.container(border=True):
-        keep = ["found_at", "invited_at", "replied_at", "applied_at"]
-        long = table.reset_index().melt(id_vars="period", var_name="metric", value_name="n")
-        long = long[long["metric"].isin(keep)]
-        long["what"] = long["metric"].map(NAMES)
-        long["label"] = long["period"].map(lambda t: period_name(t, by))
-        order = [period_name(t, by) for t in table.index]
-        colours = ["#7FA6CC" if DARK else NAVY, "#3E6A97" if DARK else "#9DBAD6", TEAL, AMBER]
-        whats = [NAMES[k] for k in keep]
-        chart = alt.Chart(long).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
-            x=alt.X("label:N", sort=order, title=None,
-                    axis=alt.Axis(labelAngle=0 if by != "Day" else -35, labelColor=TEXT, labelLimit=140)),
-            xOffset=alt.XOffset("what:N", sort=whats),
-            y=alt.Y("n:Q", title=None, axis=alt.Axis(gridColor=LINE, labelColor=TEXT, domain=False, ticks=False)),
-            color=alt.Color("what:N", sort=whats, title=None, scale=alt.Scale(domain=whats, range=colours),
-                            legend=alt.Legend(orient="top", labelColor=TEXT, labelFontSize=12)),
-            tooltip=[alt.Tooltip("label:N", title=by), alt.Tooltip("what:N", title="What"),
-                     alt.Tooltip("n:Q", title="Count")])
-        st.altair_chart(chart.properties(height=300, background="transparent").configure(font="Montserrat")
-                        .configure_view(stroke=None), width="stretch")
 
-    heading("Breakdown")
-    out = table.sort_index(ascending=False).reset_index()
-    out.insert(0, by, out["period"].map(lambda t: period_name(t, by)))
-    out = out.drop(columns="period").rename(columns=NAMES)
-    st.dataframe(out, hide_index=True, width="stretch",
-                 column_config={by: st.column_config.TextColumn(by, width=170)})
+# ---------- export ----------
+def to_pdf(frame: pd.DataFrame, title: str) -> bytes:
+    from fpdf import FPDF
+    from fpdf.fonts import FontFace
+
+    def clean(x) -> str:
+        s = "" if x is None or (not isinstance(x, str) and pd.isna(x)) else str(x)
+        return s.encode("latin-1", "replace").decode("latin-1")
+
+    pdf = FPDF(orientation="L", unit="mm", format="A4")
+    pdf.set_auto_page_break(True, 12)
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 15)
+    pdf.set_text_color(10, 51, 91)
+    pdf.cell(0, 10, clean(title), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 8)
+    pdf.set_text_color(110, 110, 110)
+    pdf.cell(0, 5, f"Native recruiter - exported {datetime.now(CAIRO):%d %b %Y %H:%M} - {len(frame)} rows",
+             new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    pdf.set_text_color(38, 56, 91)
+    head = FontFace(emphasis="BOLD", color=(255, 255, 255), fill_color=(10, 51, 91))
+    with pdf.table(text_align="LEFT", line_height=4.6, first_row_as_headings=True, headings_style=head,
+                   cell_fill_color=(244, 244, 244), cell_fill_mode="ROWS") as t:
+        t.row([clean(c) for c in frame.columns])
+        for _, r in frame.iterrows():
+            t.row([clean(v)[:110] for v in r.tolist()])
+    return bytes(pdf.output())
+
+
+def crm_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    """Contacts in the column names most CRMs (HubSpot, Salesforce, Zoho, Pipedrive) map on import."""
+    names = frame["Name"].fillna("").str.split(n=1)
+    return pd.DataFrame({
+        "First Name": names.str[0], "Last Name": names.str[1].fillna(""),
+        "Job Title": frame.get("Current job", ""), "Company": frame.get("Company", ""),
+        "LinkedIn URL": frame.get("LinkedIn", ""), "Lead Status": frame.get("Status", ""),
+        "Lead Source": "Native recruiter agent", "Role": frame.get("Role", ""),
+        "Notes": frame.get("Why", ""), "Match Score": frame.get("Match", "")})
+
+
+def export_bar(frame: pd.DataFrame, name: str, title: str) -> None:
+    stamp = f"{datetime.now(CAIRO):%Y-%m-%d}"
+    a, b, c = st.columns(3)
+    a.download_button("PDF", to_pdf(frame, title), f"{name}-{stamp}.pdf", "application/pdf",
+                      icon=":material/picture_as_pdf:", width="stretch", key=f"pdf_{name}")
+    b.download_button("Google Sheets", frame.to_csv(index=False).encode("utf-8"), f"{name}-{stamp}.csv",
+                      "text/csv", icon=":material/table_view:", width="stretch", key=f"csv_{name}",
+                      help="Open in Google Sheets: File › Import › Upload.")
+    c.download_button("CRM", crm_rows(frame).to_csv(index=False).encode("utf-8"),
+                      f"{name}-crm-{stamp}.csv", "text/csv", icon=":material/contacts:", width="stretch",
+                      key=f"crm_{name}", help="Contacts in HubSpot / Salesforce / Zoho / Pipedrive import columns.")
+
+
+def export_frame(view: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame({
+        "Name": view["candidate"], "Role": view["role_id"].map(role_label), "Match": view["score"],
+        "Status": view["status"].map(label), "Current job": view["headline"], "Company": view["current_company"],
+        "Why": view["reason"], "Shortlisted": view["found_at"].astype(str).str[:10],
+        "Invited": view["invited_at"].fillna("").astype(str).str[:10],
+        "Replied": view["replied_at"].fillna("").astype(str).str[:10], "LinkedIn": view["profile_url"]})
 
 
 # ---------- candidates ----------
@@ -655,6 +833,21 @@ def candidates() -> None:
     search = b.text_input("Search", placeholder="Search by name, company or skill", label_visibility="collapsed",
                           key="cand_q")
     view = df_all if rid == "all" else df_all[df_all["role_id"] == rid]
+
+    # when they were shortlisted: overall, or one day / week / month
+    p1, p2 = st.columns([1, 1.4])
+    by = p1.segmented_control("Period", ["Overall", "Day", "Week", "Month"], default="Overall", key="cand_by",
+                              label_visibility="collapsed") or "Overall"
+    if by != "Overall":
+        ts = pd.to_datetime(view["found_at"], format="ISO8601", utc=True, errors="coerce").dt.tz_convert(CAIRO)
+        per = bucket(ts, by)
+        options = sorted(per.dropna().unique(), reverse=True)
+        if options:
+            pick_p = p2.selectbox("When", options, key=f"cand_when_{by}", label_visibility="collapsed",
+                                  format_func=lambda t: f"{period_name(pd.Timestamp(t), by)}  ·  "
+                                                        f"{int((per == t).sum())} shortlisted")
+            view = view[per == pick_p]
+
     grp = view["status"].map(lambda s: STATUS.get(s, ("", "closed"))[1])
     opts = [g for g in GROUPS if g == "all" or (grp == g).any()]
     pick = st.segmented_control(
@@ -673,16 +866,19 @@ def candidates() -> None:
 
     left, right = st.columns([1.2, 1], gap="large")
     with left:
-        show = view.assign(status=view["status"].map(label), role=view["role_id"].map(role_title))
-        cols = ["candidate", "score", "status"] + (["role"] if rid == "all" else [])
+        show = view.assign(status=view["status"].map(label), role=view["role_id"].map(role_title),
+                           found=view["found_at"].astype(str).str[:10])
+        cols = ["candidate", "score", "status", "found"] + (["role"] if rid == "all" else [])
         ev = st.dataframe(
-            show[cols], hide_index=True, width="stretch", height=590, on_select="rerun",
-            selection_mode="single-row", key=f"cand_tbl_{rid}_{pick}_{search}",
+            show[cols], hide_index=True, width="stretch", height=520, on_select="rerun",
+            selection_mode="single-row", key=f"cand_tbl_{rid}_{pick}_{search}_{by}",
             column_config={
                 "candidate": st.column_config.TextColumn("Name", width=150),
-                "score": st.column_config.ProgressColumn("Match", min_value=0, max_value=100, format="%d", width=100),
-                "status": st.column_config.TextColumn("Status", width=110),
-                "role": st.column_config.TextColumn("Role", width=150)})
+                "score": st.column_config.ProgressColumn("Match", min_value=0, max_value=100, format="%d", width=95),
+                "status": st.column_config.TextColumn("Status", width=105),
+                "found": st.column_config.TextColumn("Shortlisted", width=95),
+                "role": st.column_config.TextColumn("Role", width=140)})
+        export_bar(export_frame(view), "candidates", "Candidates")
     sel = ev.selection.rows[0] if ev.selection.rows else 0
     c = view.iloc[sel]
     with right:
@@ -894,6 +1090,87 @@ def roles_page() -> None:
                         st.caption("Nobody waiting.")
 
 
+# ---------- talent pool ----------
+def pool_page() -> None:
+    st.html("<div class='ptitle'>Talent pool</div>")
+    cand = pd.read_sql_query(
+        "SELECT c.id, c.name, c.headline, c.current_company, c.location, c.years_experience, c.skills, "
+        "c.certifications, c.profile_url, c.last_seen_at FROM candidates c ORDER BY c.last_seen_at DESC", conn)
+    links = pd.read_sql_query(
+        "SELECT rc.candidate_id, rc.role_id, rc.score, rc.status, rc.source FROM role_candidates rc", conn)
+    scr = pd.read_sql_query("SELECT s.linkedin_id, s.role_id, s.score FROM screened s", conn)
+    ps = pool.stats(conn, cfg, datetime.now(CAIRO))
+    k = st.columns(4)
+    stat(k[0], ps["in_pool"], "Profiles in the pool")
+    stat(k[1], ps["contacted_before"], "Contacted before")
+    stat(k[2], ps["picked_from_pool"], "Picked from the pool")
+    stat(k[3], f"{ps['retention_days']} days", "Kept for", f"{ps['forgotten']} removed on request")
+    if not len(cand):
+        st.info("The pool is empty.")
+        return
+
+    best = links.groupby("candidate_id").agg(best=("score", "max"), roles=("role_id", lambda s: ", ".join(
+        sorted({role_title.get(x, x) for x in s}))), status=("status", "last"), times=("role_id", "count"))
+    cand = cand.merge(best, left_on="id", right_index=True, how="left")
+    cand["Contacted"] = cand["status"].map(lambda s: "Yes" if isinstance(s, str) and s not in ("found", "skipped")
+                                           else "No")
+    cand["seen"] = pd.to_datetime(cand["last_seen_at"], format="ISO8601", utc=True, errors="coerce")
+    newest = cand["seen"].max()
+    cand["age"] = (newest - cand["seen"]).dt.days
+    refresh = cfg["talent_pool"]["refresh_after_days"]
+    cand["Freshness"] = cand["age"].map(lambda d: "Fresh" if pd.notna(d) and d <= refresh else "Needs refresh")
+
+    heading("Pool")
+    a, b, c = st.columns([1.4, 1, 1])
+    q = a.text_input("Search", placeholder="Search name, company, skill or certificate", key="pool_q",
+                     label_visibility="collapsed", icon=":material/search:")
+    contacted = b.segmented_control("Contacted", ["All", "Contacted", "Not yet"], default="All", key="pool_c",
+                                    label_visibility="collapsed") or "All"
+    fresh = c.segmented_control("Fresh", ["All", "Fresh", "Needs refresh"], default="All", key="pool_f",
+                                label_visibility="collapsed") or "All"
+    view = cand
+    if q:
+        blob = view[["name", "headline", "current_company", "skills", "certifications"]].fillna("").agg(" ".join, axis=1)
+        view = view[blob.str.lower().str.contains(q.lower(), regex=False)]
+    if contacted != "All":
+        view = view[view["Contacted"] == ("Yes" if contacted == "Contacted" else "No")]
+    if fresh != "All":
+        view = view[view["Freshness"] == fresh]
+
+    table = pd.DataFrame({
+        "Name": view["name"], "Current job": view["headline"], "Company": view["current_company"],
+        "Location": view["location"], "Years": view["years_experience"], "Best match": view["best"],
+        "Roles": view["roles"].fillna("Screened only"), "Contacted": view["Contacted"], "Freshness": view["Freshness"],
+        "Last read": view["last_seen_at"].astype(str).str[:10], "Skills": view["skills"],
+        "LinkedIn": view["profile_url"]})
+    st.dataframe(table, hide_index=True, width="stretch", height=480, column_config={
+        "Name": st.column_config.TextColumn(width=150), "Current job": st.column_config.TextColumn(width=220),
+        "Best match": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d", width=100),
+        "LinkedIn": st.column_config.LinkColumn(display_text="Open")})
+    st.caption(f"{len(table)} of {len(cand)} profiles")
+    export_bar(table.rename(columns={"Best match": "Match", "Contacted": "Status"}).assign(Why=view["skills"].values),
+               "talent-pool", "Talent pool")
+
+    a, b = st.columns(2)
+    main = "#7FA6CC" if DARK else NAVY
+    with a, st.container(border=True):
+        st.markdown("**Top companies in the pool**")
+        top = cand["current_company"].fillna("Unknown").value_counts().head(8).reset_index()
+        top.columns = ["company", "n"]
+        ch = alt.Chart(top).mark_bar(cornerRadiusEnd=5, height=16, color=main).encode(
+            y=alt.Y("company:N", sort="-x", title=None, axis=alt.Axis(labelLimit=200)),
+            x=alt.X("n:Q", title=None, axis=alt.Axis(tickMinStep=1, format="d")),
+            tooltip=["company", "n"])
+        st.altair_chart(chart_cfg(ch, 250), width="stretch")
+    with b, st.container(border=True):
+        st.markdown("**Years of experience**")
+        yrs = cand[["years_experience"]].dropna()
+        ch = alt.Chart(yrs).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, color=TEAL).encode(
+            x=alt.X("years_experience:Q", bin=alt.Bin(step=2), title="Years"),
+            y=alt.Y("count():Q", title=None), tooltip=[alt.Tooltip("count():Q", title="People")])
+        st.altair_chart(chart_cfg(ch, 250), width="stretch")
+
+
 # ---------- layout ----------
 if not roles:
     st.html("<div class='ptitle'>Welcome</div>")
@@ -906,22 +1183,24 @@ if not roles:
 
 PAGES = {
     "home": st.Page(home, title="Home", icon=":material/home:", default=True),
-    "activity": st.Page(activity, title="Activity", icon=":material/insights:", url_path="activity"),
+    "dashboard": st.Page(dashboard_page, title="Dashboard", icon=":material/insights:", url_path="dashboard"),
     "candidates": st.Page(candidates, title="Candidates", icon=":material/group:", url_path="candidates"),
     "conversations": st.Page(conversations, title="Conversations", icon=":material/forum:", url_path="conversations"),
     "roles": st.Page(roles_page, title="Roles", icon=":material/work:", url_path="roles"),
+    "pool": st.Page(pool_page, title="Talent pool", icon=":material/database:", url_path="talent-pool"),
 }
 nav = st.navigation(list(PAGES.values()), position="hidden")
 
 with st.container(key="topbar"):
-    cols = st.columns([1.0, .85, .95, 1.15, 1.45, .8, 1.35, .38], gap="small", vertical_alignment="center")
+    cols = st.columns([.7, 6.4, 1.0, .34], gap="small", vertical_alignment="center")
     cols[0].html(f"<img class='logo' src='app/static/{'logo-white.svg' if DARK else 'logo-navy.svg'}' alt='Native'>")
-    for col, (slug, pg) in zip(cols[1:6], PAGES.items()):
-        with col, st.container(key=f"nav_{slug}"):
-            st.page_link(pg, label=pg.title + (f" ({len(flags)})" if slug == "home" and len(flags) else ""))
-    with cols[6]:
+    with cols[1], st.container(horizontal=True, gap=None, horizontal_alignment="center"):
+        for slug, pg in PAGES.items():
+            with st.container(key=f"nav_{slug}", width="content"):
+                st.page_link(pg, label=pg.title + (f" ({len(flags)})" if slug == "home" and len(flags) else ""))
+    with cols[2]:
         agent_popover()
-    with cols[7]:
+    with cols[3]:
         theme_button()
 active = next(s for s, p in PAGES.items() if p.url_path == nav.url_path)
 st.html(f"<style>.st-key-nav_{active} [data-testid='stPageLink'] a {{background: {AMBER if DARK else NAVY};}}"
