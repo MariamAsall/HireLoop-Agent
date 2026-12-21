@@ -10,4 +10,7 @@ def make_adapter(cfg: dict, conn, clock):
     if kind == "unipile":
         from .unipile import UnipileLinkedIn
         return UnipileLinkedIn(cfg, conn, clock)
+    if kind == "selfhosted":
+        from .selfhosted import SelfHostedLinkedIn
+        return SelfHostedLinkedIn(cfg, conn, clock)
     raise ValueError(f"unknown adapter {kind}")

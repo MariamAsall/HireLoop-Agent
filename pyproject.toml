@@ -20,6 +20,11 @@ dependencies = [
     "pyyaml>=6.0.5",
     "streamlit>=1.68.0",
 ]
+
+[project.optional-dependencies]
+selfhosted = [
+    "linkedin-api>=2.4.0",
+]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
