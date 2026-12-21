@@ -215,6 +215,20 @@ h1, h2, h3, h4 {{color: {HEAD};}}
 .st-key-topbar [data-testid="stPageLink"] a span, .st-key-topbar [data-testid="stPageLink"] a p {{
   font-weight: 600; font-size: .93rem; color: {TEXT}; white-space: nowrap;}}
 .st-key-topbar [data-testid="stPageLink"] a:hover {{background: {SURFACE};}}
+/* keep the logo clear of the links: fixed logo column, links shrink before they overlap */
+.st-key-topbar > [data-testid="stHorizontalBlock"], .st-key-topbar [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]) {{flex-wrap: nowrap !important;}}
+.st-key-topbar [data-testid="stPageLink"] a {{gap: 0; margin: 0 4px;}}
+.st-key-topbar [data-testid="stPageLink"] a > span:has(> [data-testid="stIconMaterial"]) {{display: none;}}
+.st-key-topbar [data-testid="stColumn"]:nth-child(2) {{padding-left: 10px;}}
+.st-key-topbar [data-testid="stColumn"]:first-child {{flex: 0 0 112px !important; min-width: 112px;}}
+.st-key-topbar [data-testid="stColumn"]:nth-child(2) {{flex: 1 1 auto !important; width: auto !important; min-width: 0;}}
+.st-key-topbar [data-testid="stColumn"]:nth-child(n+3) {{flex: 0 0 auto !important; width: auto !important;}}
+.st-key-topbar [data-testid="stColumn"]:nth-child(2) [data-testid="stHorizontalBlock"],
+.st-key-topbar [data-testid="stColumn"]:nth-child(2) [data-testid="stLayoutWrapper"] > div {{flex-wrap: nowrap;}}
+@media (max-width: 1200px) {{
+  .st-key-topbar [data-testid="stPageLink"] a {{padding: 7px 9px;}}
+  .st-key-topbar [data-testid="stPageLink"] a span, .st-key-topbar [data-testid="stPageLink"] a p {{font-size: .88rem;}}
+}}
 .st-key-agent button {{border-radius: 999px; min-height: 40px; white-space: nowrap;}}
 .st-key-theme button {{border-radius: 50%; width: 40px; height: 40px; min-height: 40px; padding: 0;}}
 
@@ -1214,7 +1228,9 @@ with st.container(key="topbar"):
     with cols[3]:
         theme_button()
 active = next(s for s, p in PAGES.items() if p.url_path == nav.url_path)
-st.html(f"<style>.st-key-nav_{active} [data-testid='stPageLink'] a {{background: {AMBER if DARK else NAVY};}}"
+st.html(f"<style>.st-key-nav_{active} [data-testid='stPageLink'] a, .st-key-nav_{active} [data-testid='stPageLink'] a:hover"
+        f" {{background: {AMBER if DARK else NAVY} !important; filter: none;}}"
+        f".st-key-nav_{active} [data-testid='stPageLink'] a:hover {{opacity: .92;}}"
         f".st-key-nav_{active} [data-testid='stPageLink'] a span, .st-key-nav_{active} [data-testid='stPageLink'] a p"
         f" {{color: {NAVY if DARK else '#fff'} !important;}}</style>")
 limits_ring()
