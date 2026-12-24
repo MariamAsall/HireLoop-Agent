@@ -122,8 +122,8 @@ In the demo, 13 people for the second client's role came straight from the pool,
 You need Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/MariamAsall/recruiter-agent.git
-cd recruiter-agent
+git clone https://github.com/MariamAsall/HireLoop-Agent.git
+cd HireLoop-Agent
 uv sync
 cp .env.example .env        # then paste your Gemini key into .env (optional)
 uv run pytest -q            # all tests should pass
