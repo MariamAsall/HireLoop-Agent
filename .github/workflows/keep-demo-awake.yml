@@ -1,0 +1,38 @@
+# Streamlit Community Cloud puts an app to sleep after 12 hours without visitors.
+# This visits the demo every 6 hours and presses the wake-up button if the app is asleep.
+name: Keep the demo awake
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEMO_URL: https://mariamasall-recruiter-agent-dashboard-redesign-dashboard-5swxwn.streamlit.app
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save playwright@1.49 && npx playwright install --with-deps chromium
+      - name: Visit and wake
+        run: |
+          cat > visit.mjs <<'JS'
+          import { chromium } from "playwright";
+          const browser = await chromium.launch();
+          const page = await browser.newPage();
+          await page.goto(process.env.DEMO_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
+          const wake = page.getByRole("button", { name: /get this app back up/i });
+          if (await wake.isVisible({ timeout: 15000 }).catch(() => false)) {
+            await wake.click();
+            console.log("App was asleep: wake-up button pressed.");
+            await page.waitForTimeout(60000);
+          } else {
+            console.log("App is awake.");
+          }
+          await browser.close();
+          JS
+          node visit.mjs
