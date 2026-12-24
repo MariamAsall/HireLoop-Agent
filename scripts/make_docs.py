@@ -27,9 +27,9 @@ from app.scoring import hooks  # noqa: E402
 from datetime import datetime  # noqa: E402
 
 DOCS = ROOT / "docs"
-METHODS = {"link": "https://native.example/jobs/senior-accountant-cairo", "email": "careers@native.example",
+METHODS = {"link": "https://hireloop.example/jobs/senior-accountant-cairo", "email": "careers@hireloop.example",
            "linkedin_cv": None}
-METHOD_NAMES = {"link": "1. Apply on Native's website", "email": "2. Send CV by email",
+METHOD_NAMES = {"link": "1. Apply on HireLoop's website", "email": "2. Send CV by email",
                 "linkedin_cv": "3. Send CV on LinkedIn"}
 PROMPTS = [("intake", "Step 1: JD to search profile"), ("template_drafter", "Step 2: draft the three templates"),
            ("query_builder", "Step 3: LinkedIn search queries"), ("scorer", "Step 4: score profiles"),
@@ -113,7 +113,7 @@ def prompts_doc(cfg, li, role) -> str:
     out += ["### Two variations the agent makes on its own", "",
             "- **Free LinkedIn account** (`invite_notes: false`): invitations go without a note, and the personal "
             f"line moves into the job message: \"{tpl.HOOK_LINE['en']}\"",
-            "- **Already a connection** (found in Native's talent pool): no invitation is sent, and the job "
+            "- **Already a connection** (found in HireLoop's talent pool): no invitation is sent, and the job "
             f"message opens with \"{tpl.REGREET['en']}\" instead of \"Thanks for connecting\".", "",
             "Both changes are written into the message's receipt (`python -m app.cli receipt <role> <person>`).", ""]
     return "\n".join(out)

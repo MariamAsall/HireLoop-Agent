@@ -1,7 +1,7 @@
 [project]
 name = "recruiter-agent"
 version = "0.1.0"
-description = "AI recruiter agent prototype for Native"
+description = "AI recruiter agent prototype for HireLoop"
 readme = "README.md"
 authors = [
     { name = "MariamAsall", email = "mariamasal075@gmail.com" }

@@ -121,9 +121,9 @@ def test_message_matches_application_method(env):
     for (role_id, text) in env.conn.execute(
             "SELECT rc.role_id, m.text FROM messages m JOIN role_candidates rc ON rc.id=m.role_candidate_id WHERE kind='job'"):
         if role_id == "nile-senior-accountant":
-            assert "https://native.example/jobs/senior-accountant-cairo" in text
+            assert "https://hireloop.example/jobs/senior-accountant-cairo" in text
         else:
-            assert "careers@native.example" in text
+            assert "careers@hireloop.example" in text
 
 
 def test_on_hold_stops_sourcing_and_reopen_resumes(env):

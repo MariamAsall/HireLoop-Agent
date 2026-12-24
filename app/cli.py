@@ -73,8 +73,8 @@ def cmd_templates(args):
         print(f"\n=== {kind.upper()}  ({'approved by ' + t['approved_by'] if t['approved_at'] else 'NOT APPROVED'})")
         print("--- template:\n" + t["body"])
         for m in methods if kind != "connection" else [role["apply_method"]]:
-            r = dict(role, apply_method=m, apply_value={"link": role["apply_value"] if role["apply_method"] == "link" else "https://native.example/jobs/demo",
-                                                        "email": "careers@native.example", "linkedin_cv": None}[m])
+            r = dict(role, apply_method=m, apply_value={"link": role["apply_value"] if role["apply_method"] == "link" else "https://hireloop.example/jobs/demo",
+                                                        "email": "careers@hireloop.example", "linkedin_cv": None}[m])
             for h in hooks or [""]:
                 text = tpl.fill(t["body"], tpl.variables(r, cand, h, cfg))
                 if not tpl.message_problems(text, kind, r, cand, cfg):
@@ -261,7 +261,7 @@ def cmd_mark_applied(args):
 
 
 def cmd_pool(args):
-    """Native's talent pool: how many screened profiles are kept, and optional clean-up."""
+    """HireLoop's talent pool: how many screened profiles are kept, and optional clean-up."""
     from . import pool
     cfg, conn, clock, *_ = context(args)
     if args.prune:
@@ -290,7 +290,7 @@ def cmd_reset(args):
 
 def main(argv=None):
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
-    ap = argparse.ArgumentParser(prog="app.cli", description="Native AI recruiter agent")
+    ap = argparse.ArgumentParser(prog="app.cli", description="HireLoop AI recruiter agent")
     ap.add_argument("--config", default=str(ROOT / "config.yaml"))
     ap.add_argument("--offline", action="store_true", help="never call the AI; use the rule fallbacks")
     sub = ap.add_subparsers(dest="cmd", required=True)
