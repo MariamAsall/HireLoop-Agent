@@ -2,7 +2,7 @@
 
 **An AI recruiter that sources, scores and contacts candidates on LinkedIn every working day, with one human approval per role.**
 
-[**▶ Live demo**](https://mariamasall-recruiter-agent-dashboard-redesign-dashboard-5swxwn.streamlit.app](https://hireloop-agent.streamlit.app) ·
+[**▶ Live demo**](https://hireloop-agent.streamlit.app)
 [Solution design (PDF)](docs/Solution_Design.pdf) ·
 [Prompts and templates (PDF)](docs/Prompts_and_Templates.pdf) ·
 [Sample output](docs/sample_output.md) ·
