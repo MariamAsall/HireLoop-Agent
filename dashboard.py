@@ -27,7 +27,7 @@ from app.guard import Guard
 from app.intake import load_role
 from app.sheets import QUERY
 
-st.set_page_config(page_title="HireLoop · Recruiter", page_icon="static/logo-navy.svg", layout="wide",
+st.set_page_config(page_title="HireLoop · Recruiter", page_icon="static/icon.svg", layout="wide",
                    initial_sidebar_state="collapsed")
 cfg = load_config()
 
@@ -220,7 +220,7 @@ h1, h2, h3, h4 {{color: {HEAD};}}
 .st-key-topbar [data-testid="stPageLink"] a {{gap: 0; margin: 0 4px;}}
 .st-key-topbar [data-testid="stPageLink"] a > span:has(> [data-testid="stIconMaterial"]) {{display: none;}}
 .st-key-topbar [data-testid="stColumn"]:nth-child(2) {{padding-left: 10px;}}
-.st-key-topbar [data-testid="stColumn"]:first-child {{flex: 0 0 112px !important; min-width: 112px;}}
+.st-key-topbar [data-testid="stColumn"]:first-child {{flex: 0 0 150px !important; min-width: 150px;}}
 .st-key-topbar [data-testid="stColumn"]:nth-child(2) {{flex: 1 1 auto !important; width: auto !important; min-width: 0;}}
 .st-key-topbar [data-testid="stColumn"]:nth-child(n+3) {{flex: 0 0 auto !important; width: auto !important;}}
 .st-key-topbar [data-testid="stColumn"]:nth-child(2) [data-testid="stHorizontalBlock"],
