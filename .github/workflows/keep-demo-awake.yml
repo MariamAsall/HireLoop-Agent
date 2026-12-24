@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      DEMO_URL: https://mariamasall-recruiter-agent-dashboard-redesign-dashboard-5swxwn.streamlit.app
+      DEMO_URL: https://hireloop-agent.streamlit.app
     steps:
       - uses: actions/setup-node@v4
         with:
