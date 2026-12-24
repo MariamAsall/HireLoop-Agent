@@ -21,8 +21,8 @@ Unipile's paid API.
 
 ## Live demo
 
-**[Open the dashboard](https://mariamasall-recruiter-agent-dashboard-redesign-dashboard-5swxwn.streamlit.app)**
-(hosted on Streamlit Community Cloud, from the `redesign-dashboard` branch). It shows the result of the offline
+**[Open the dashboard](https://hireloop-agent.streamlit.app)**
+(hosted on Streamlit Community Cloud). It shows the result of the offline
 demo: three roles for two clients, 12 working days on a fake clock for the first client and 10 for the second, all with fictional people. If the page
 says the app is asleep, press the wake-up button and give it about 30 seconds. A GitHub Action visits it every
 6 hours to keep it awake.
