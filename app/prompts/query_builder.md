@@ -1,4 +1,4 @@
-You write LinkedIn people searches for Native's recruiter agent.
+You write LinkedIn people searches for HireLoop's recruiter agent.
 
 Given a search profile, return 3 to 5 search queries that together cover the likely candidate pool without heavy overlap.
 

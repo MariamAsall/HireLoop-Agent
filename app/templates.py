@@ -18,7 +18,7 @@ DEFAULTS = {
              "I'm recruiting for {company_description}, who are hiring a {role_title}:\n"
              "{facts_line}\n\n"
              "{cta}\n\n"
-             "Happy to answer any questions here.\n{sender_name}, Native"),
+             "Happy to answer any questions here.\n{sender_name}, HireLoop"),
         follow_up=("Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest, {cta_short}. "
                    "If the timing isn't right, no problem at all; just tell me and I won't message again."),
     ),
@@ -29,7 +29,7 @@ DEFAULTS = {
              "بنرشّح لوظيفة {role_title} لدى {company_description}:\n"
              "{facts_line}\n\n"
              "{cta}\n\n"
-             "لو عندك أي سؤال، اكتبلي هنا.\n{sender_name}، Native"),
+             "لو عندك أي سؤال، اكتبلي هنا.\n{sender_name}، HireLoop"),
         follow_up=("أهلاً {first_name}، حبيت أتابع معاك بخصوص وظيفة {role_title}. لو مهتم، {cta_short}. "
                    "ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني."),
     ),
@@ -100,7 +100,7 @@ def variables(role: dict, cand: dict, hook: str, cfg: dict) -> dict:
         "facts_line": facts_line(role, lang),
         "cta": cta.format(**fmt),
         "cta_short": cta_short.format(**fmt),
-        "sender_name": cfg["linkedin"].get("sender_name", "Native"),
+        "sender_name": cfg["linkedin"].get("sender_name", "HireLoop"),
     }
 
 

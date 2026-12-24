@@ -11,7 +11,7 @@ Every AI call goes through `app/llm.py`. The system prompt asks for JSON only, t
 ### Step 1: JD to search profile (`app/prompts/intake.md`)
 
 ```text
-You are the intake step of Native's recruiter agent. Native is a hiring platform in Egypt that sources candidates on LinkedIn for employer clients.
+You are the intake step of HireLoop's recruiter agent. HireLoop is a hiring platform in Egypt that sources candidates on LinkedIn for employer clients.
 
 Turn the job description and the team's form inputs into a structured search profile.
 
@@ -31,7 +31,7 @@ Return only the JSON object for the schema.
 ### Step 2: draft the three templates (`app/prompts/template_drafter.md`)
 
 ```text
-You draft the three outreach messages for one role. A Native team member will read, edit and approve them once; after that the agent fills them in for every candidate. They must read like a thoughtful human recruiter wrote them, not like a sales sequence.
+You draft the three outreach messages for one role. A HireLoop team member will read, edit and approve them once; after that the agent fills them in for every candidate. They must read like a thoughtful human recruiter wrote them, not like a sales sequence.
 
 Write three templates:
 1. `connection`: the LinkedIn connection note. Hard limit {note_limit} characters after placeholders are filled, so aim for about {note_target} characters of fixed text. No links, no email addresses, no application step. Say who you are recruiting for (using {company_description}) and why this person, then ask to connect.
@@ -52,7 +52,7 @@ Return only the JSON object for the schema.
 ### Step 3: LinkedIn search queries (`app/prompts/query_builder.md`)
 
 ```text
-You write LinkedIn people searches for Native's recruiter agent.
+You write LinkedIn people searches for HireLoop's recruiter agent.
 
 Given a search profile, return 3 to 5 search queries that together cover the likely candidate pool without heavy overlap.
 
@@ -75,7 +75,7 @@ Return only the JSON object for the schema.
 ### Step 4: score profiles (`app/prompts/scorer.md`)
 
 ```text
-You score LinkedIn profiles against one role for Native's recruiter agent. You get the role and a list of profiles; return one result per profile, with its `public_id`, in a `results` list. Code turns your verdicts into the final score, so judge each criterion honestly and separately.
+You score LinkedIn profiles against one role for HireLoop's recruiter agent. You get the role and a list of profiles; return one result per profile, with its `public_id`, in a `results` list. Code turns your verdicts into the final score, so judge each criterion honestly and separately.
 
 For every must-have and every nice-to-have, return:
 - `verdict`: "yes" if the profile clearly shows it, "no" if the profile clearly contradicts it, "unknown" if the profile does not say. Missing information is "unknown", never "no".
@@ -117,7 +117,7 @@ Return only the JSON object: {"hook": "..."}.
 ### Step 8: classify and answer replies (`app/prompts/reply_handler.md`)
 
 ```text
-You read a candidate's latest LinkedIn reply for Native's recruiter agent and decide what happens next.
+You read a candidate's latest LinkedIn reply for HireLoop's recruiter agent and decide what happens next.
 
 Classify the reply as one of:
 - "not_interested": any clear no, including polite ones ("not looking right now", "I'm happy where I am", "please don't contact me", "لا شكرا").
@@ -176,7 +176,7 @@ I'm recruiting for {company_description}, who are hiring a {role_title}:
 {cta}
 
 Happy to answer any questions here.
-{sender_name}, Native
+{sender_name}, HireLoop
 ```
 
 _follow up_
@@ -187,7 +187,7 @@ Hi {first_name}, a quick follow-up on the {role_title} role. If it's of interest
 
 **Rendered for a sample candidate (Mariam Fathy) with each application method:**
 
-#### 1. Apply on Native's website
+#### 1. Apply on HireLoop's website
 
 _connection (174 characters)_
 
@@ -205,16 +205,16 @@ I'm recruiting for a leading FMCG manufacturer in Egypt, who are hiring a Senior
 - Hours: Sunday to Thursday, 9:00 to 17:00
 - Main work: Own the monthly close for two legal entities, including accruals, prepayments and reconciliations
 
-If it sounds interesting, you can apply in a couple of minutes here: https://native.example/jobs/senior-accountant-cairo
+If it sounds interesting, you can apply in a couple of minutes here: https://hireloop.example/jobs/senior-accountant-cairo
 
 Happy to answer any questions here.
-Yara, Native
+Yara, HireLoop
 ```
 
 _follow up_
 
 ```text
-Hi Mariam, a quick follow-up on the Senior Accountant role. If it's of interest, you can apply here: https://native.example/jobs/senior-accountant-cairo (it takes a couple of minutes). If the timing isn't right, no problem at all; just tell me and I won't message again.
+Hi Mariam, a quick follow-up on the Senior Accountant role. If it's of interest, you can apply here: https://hireloop.example/jobs/senior-accountant-cairo (it takes a couple of minutes). If the timing isn't right, no problem at all; just tell me and I won't message again.
 ```
 
 #### 2. Send CV by email
@@ -235,16 +235,16 @@ I'm recruiting for a leading FMCG manufacturer in Egypt, who are hiring a Senior
 - Hours: Sunday to Thursday, 9:00 to 17:00
 - Main work: Own the monthly close for two legal entities, including accruals, prepayments and reconciliations
 
-If it sounds interesting, please send your CV to careers@native.example with "Senior Accountant" in the subject.
+If it sounds interesting, please send your CV to careers@hireloop.example with "Senior Accountant" in the subject.
 
 Happy to answer any questions here.
-Yara, Native
+Yara, HireLoop
 ```
 
 _follow up_
 
 ```text
-Hi Mariam, a quick follow-up on the Senior Accountant role. If it's of interest, you can send your CV to careers@native.example. If the timing isn't right, no problem at all; just tell me and I won't message again.
+Hi Mariam, a quick follow-up on the Senior Accountant role. If it's of interest, you can send your CV to careers@hireloop.example. If the timing isn't right, no problem at all; just tell me and I won't message again.
 ```
 
 #### 3. Send CV on LinkedIn
@@ -268,7 +268,7 @@ I'm recruiting for a leading FMCG manufacturer in Egypt, who are hiring a Senior
 If it sounds interesting, just reply here with your CV (PDF) and I'll pass it straight to the hiring team.
 
 Happy to answer any questions here.
-Yara, Native
+Yara, HireLoop
 ```
 
 _follow up_
@@ -298,7 +298,7 @@ _job_
 {cta}
 
 لو عندك أي سؤال، اكتبلي هنا.
-{sender_name}، Native
+{sender_name}، HireLoop
 ```
 
 _follow up_
@@ -309,7 +309,7 @@ _follow up_
 
 **Rendered for a sample candidate (Mariam Fathy) with each application method:**
 
-#### 1. Apply on Native's website
+#### 1. Apply on HireLoop's website
 
 _connection (185 characters)_
 
@@ -327,16 +327,16 @@ _job_
 - المواعيد: من الأحد للخميس، من 9:00 لـ 17:00
 - طبيعة الشغل: إقفال الحسابات الشهري لكيانين قانونيين وإعداد القوائم المالية وفق IFRS
 
-لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: https://native.example/jobs/senior-accountant-cairo
+لو الفرصة مناسبة ليك، تقدر تقدّم من هنا في دقيقتين: https://hireloop.example/jobs/senior-accountant-cairo
 
 لو عندك أي سؤال، اكتبلي هنا.
-Yara، Native
+Yara، HireLoop
 ```
 
 _follow up_
 
 ```text
-أهلاً Mariam، حبيت أتابع معاك بخصوص وظيفة محاسب أول. لو مهتم، تقدر تقدّم من هنا: https://native.example/jobs/senior-accountant-cairo (مش هياخد غير دقيقتين). ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.
+أهلاً Mariam، حبيت أتابع معاك بخصوص وظيفة محاسب أول. لو مهتم، تقدر تقدّم من هنا: https://hireloop.example/jobs/senior-accountant-cairo (مش هياخد غير دقيقتين). ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.
 ```
 
 #### 2. Send CV by email
@@ -357,16 +357,16 @@ _job_
 - المواعيد: من الأحد للخميس، من 9:00 لـ 17:00
 - طبيعة الشغل: إقفال الحسابات الشهري لكيانين قانونيين وإعداد القوائم المالية وفق IFRS
 
-لو الفرصة مناسبة ليك، ابعت السي في على careers@native.example واكتب "محاسب أول" في العنوان.
+لو الفرصة مناسبة ليك، ابعت السي في على careers@hireloop.example واكتب "محاسب أول" في العنوان.
 
 لو عندك أي سؤال، اكتبلي هنا.
-Yara، Native
+Yara، HireLoop
 ```
 
 _follow up_
 
 ```text
-أهلاً Mariam، حبيت أتابع معاك بخصوص وظيفة محاسب أول. لو مهتم، تقدر تبعت السي في على careers@native.example. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.
+أهلاً Mariam، حبيت أتابع معاك بخصوص وظيفة محاسب أول. لو مهتم، تقدر تبعت السي في على careers@hireloop.example. ولو التوقيت مش مناسب مفيش أي مشكلة، قولّي ومش هبعت تاني.
 ```
 
 #### 3. Send CV on LinkedIn
@@ -390,7 +390,7 @@ _job_
 لو الفرصة مناسبة ليك، ابعتلي السي في هنا في الشات وأنا هوصّله لفريق التوظيف مباشرة.
 
 لو عندك أي سؤال، اكتبلي هنا.
-Yara، Native
+Yara، HireLoop
 ```
 
 _follow up_
@@ -402,6 +402,6 @@ _follow up_
 ### Two variations the agent makes on its own
 
 - **Free LinkedIn account** (`invite_notes: false`): invitations go without a note, and the personal line moves into the job message: "I noticed {hook}, which is why I thought of you."
-- **Already a connection** (found in Native's talent pool): no invitation is sent, and the job message opens with "Hi {first_name}, good to be in touch again." instead of "Thanks for connecting".
+- **Already a connection** (found in HireLoop's talent pool): no invitation is sent, and the job message opens with "Hi {first_name}, good to be in touch again." instead of "Thanks for connecting".
 
 Both changes are written into the message's receipt (`python -m app.cli receipt <role> <person>`).

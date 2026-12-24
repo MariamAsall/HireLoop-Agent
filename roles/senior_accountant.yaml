@@ -7,7 +7,7 @@ title: Senior Accountant
 status: open                         # open | on_hold | filled
 target_count: 40
 apply_method: link                   # link | email | linkedin_cv
-apply_value: https://native.example/jobs/senior-accountant-cairo
+apply_value: https://hireloop.example/jobs/senior-accountant-cairo
 client_visible: false                # false = "a leading FMCG company"
 language: en                         # en | ar
 must_haves:

@@ -7,7 +7,7 @@ title: Senior Accountant
 status: open                         # open | on_hold | filled
 target_count: 10
 apply_method: email                  # link | email | linkedin_cv
-apply_value: careers@native.example
+apply_value: careers@hireloop.example
 client_visible: false                # false = "a leading pharmaceutical company"
 language: en                         # en | ar
 must_haves:

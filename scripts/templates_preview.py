@@ -25,7 +25,7 @@ save_role(conn, raw, intake(raw, llm), datetime.now())
 role = load_role(conn, raw["id"])
 cand = {"public_id": "mariam-fathy", "name": "Mariam Fathy", "current_company": "PepsiCo Egypt", "certifications": ["CMA"],
         "experience": [{"company": "PepsiCo Egypt", "title": "Senior Accountant"}, {"company": "EY", "title": "Audit Senior"}]}
-methods = {"link": "https://native.example/jobs/demo", "email": "careers@native.example", "linkedin_cv": None}
+methods = {"link": "https://hireloop.example/jobs/demo", "email": "careers@hireloop.example", "linkedin_cv": None}
 print(f"AI: {llm.label}")
 for lang in ("en", "ar"):
     r = dict(role, language=lang)
