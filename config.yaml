@@ -47,7 +47,7 @@ llm:
   min_seconds_between_calls: 13   # free tier ~5 requests/minute
   score_batch_size: 8
 
-talent_pool:                     # Native's own pool: everyone already screened, checked before LinkedIn
+talent_pool:                     # HireLoop's own pool: everyone already screened, checked before LinkedIn
   enabled: true
   retention_days: 365            # profiles not read from LinkedIn for a year are deleted (prune)
   refresh_after_days: 30         # older pooled profiles are read again before scoring

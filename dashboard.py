@@ -27,7 +27,7 @@ from app.guard import Guard
 from app.intake import load_role
 from app.sheets import QUERY
 
-st.set_page_config(page_title="Native · Recruiter", page_icon="static/logo-navy.svg", layout="wide",
+st.set_page_config(page_title="HireLoop · Recruiter", page_icon="static/logo-navy.svg", layout="wide",
                    initial_sidebar_state="collapsed")
 cfg = load_config()
 
@@ -110,7 +110,7 @@ conn = connect(cfg["storage"]["db_path"])
 account = cfg["linkedin"]["account_id"]
 guard = Guard(cfg, conn, Clock(), set(), cfg["linkedin"]["adapter"] == "mock")
 
-# ---------- look (tokens from the Native design spec) ----------
+# ---------- look (tokens from the HireLoop design spec) ----------
 NAVY, TEAL, TEAL_STRONG, TEAL_TEXT, AMBER, AMBER_BRIGHT = (
     "#0A335B", "#5FA9C0", "#2F7A91", "#1F6F86", "#FBB400", "#FFB608")
 DARK = (st.context.theme.type or "light") == "dark"
@@ -137,7 +137,7 @@ STATUS = {
 }
 GROUPS = {"all": "All", "progress": "In progress", "replied": "Replied", "applied": "Applied", "closed": "Closed"}
 ROLE_STATUS = {"open": "Open", "on_hold": "On hold", "filled": "Filled"}
-METHOD = {"link": "Native link", "email": "CV by email", "linkedin_cv": "CV in LinkedIn chat"}
+METHOD = {"link": "HireLoop link", "email": "CV by email", "linkedin_cv": "CV in LinkedIn chat"}
 KIND = {"connection": "Connection note", "job": "Job message", "follow_up": "Follow-up", "answer": "Answer",
         "reply": "Reply"}
 CARD_COLOURS = [(NAVY if not DARK else "#1B4473", "#FFFFFF", "rgba(255,255,255,.75)", "rgba(255,255,255,.22)", AMBER),
@@ -803,7 +803,7 @@ def to_pdf(frame: pd.DataFrame, title: str) -> bytes:
     pdf.cell(0, 10, clean(title), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 8)
     pdf.set_text_color(110, 110, 110)
-    pdf.cell(0, 5, f"Native recruiter - exported {datetime.now(CAIRO):%d %b %Y %H:%M} - {len(frame)} rows",
+    pdf.cell(0, 5, f"HireLoop recruiter - exported {datetime.now(CAIRO):%d %b %Y %H:%M} - {len(frame)} rows",
              new_x="LMARGIN", new_y="NEXT")
     pdf.ln(2)
     pdf.set_text_color(38, 56, 91)
@@ -823,7 +823,7 @@ def crm_rows(frame: pd.DataFrame) -> pd.DataFrame:
         "First Name": names.str[0], "Last Name": names.str[1].fillna(""),
         "Job Title": frame.get("Current job", ""), "Company": frame.get("Company", ""),
         "LinkedIn URL": frame.get("LinkedIn", ""), "Lead Status": frame.get("Status", ""),
-        "Lead Source": "Native recruiter agent", "Role": frame.get("Role", ""),
+        "Lead Source": "HireLoop recruiter agent", "Role": frame.get("Role", ""),
         "Notes": frame.get("Why", ""), "Match Score": frame.get("Match", "")})
 
 
@@ -912,7 +912,7 @@ def candidates() -> None:
         if c["status"] in ("applied", "not_interested", "no_response", "withdrawn"):
             steps.append((label(c["status"]), c["closed_at"]))
         tl = "".join(f"<div class='{'' if when(t) else 'off'}'>{s}<span>{when(t)}</span></div>" for s, t in steps)
-        src = {"pool": "Native's talent pool", "search": "LinkedIn search"}.get(c["source"], c["source"])
+        src = {"pool": "HireLoop's talent pool", "search": "LinkedIn search"}.get(c["source"], c["source"])
         score = int(c["score"] or 0)
         st.html(f"<div class='panel'><div class='who-head'><div class='av' style='background:{colour_for(c['candidate'])}'>"
                 f"{initials(c['candidate'])}</div><div><div class='n'>{esc(c['candidate'])}</div>"
@@ -1218,7 +1218,7 @@ nav = st.navigation(list(PAGES.values()), position="hidden")
 
 with st.container(key="topbar"):
     cols = st.columns([.7, 6.4, 1.0, .34], gap="small", vertical_alignment="center")
-    cols[0].html(f"<img class='logo' src='app/static/{'logo-white.svg' if DARK else 'logo-navy.svg'}' alt='Native'>")
+    cols[0].html(f"<img class='logo' src='app/static/{'logo-white.svg' if DARK else 'logo-navy.svg'}' alt='HireLoop'>")
     with cols[1], st.container(horizontal=True, gap=None, horizontal_alignment="center"):
         for slug, pg in PAGES.items():
             with st.container(key=f"nav_{slug}", width="content"):

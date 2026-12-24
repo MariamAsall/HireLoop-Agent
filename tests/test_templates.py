@@ -57,8 +57,8 @@ def test_editing_a_template_needs_valid_placeholders(ctx):
 
 
 @pytest.mark.parametrize("method,value,expect", [
-    ("link", "https://native.example/jobs/x", "https://native.example/jobs/x"),
-    ("email", "careers@native.example", "careers@native.example"),
+    ("link", "https://hireloop.example/jobs/x", "https://hireloop.example/jobs/x"),
+    ("email", "careers@hireloop.example", "careers@hireloop.example"),
     ("linkedin_cv", None, "reply here with your CV"),
 ])
 def test_job_message_changes_with_the_application_method(ctx, method, value, expect):

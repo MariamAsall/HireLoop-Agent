@@ -1,7 +1,7 @@
-"""Native's talent pool: everyone the agent has already screened, kept for a limited time.
+"""HireLoop's talent pool: everyone the agent has already screened, kept for a limited time.
 
 Before searching LinkedIn for a new role, the agent looks here first. A pooled profile costs no search and,
-while it is fresh, no profile view, so the account's daily caps go further and people Native already knows
+while it is fresh, no profile view, so the account's daily caps go further and people HireLoop already knows
 are considered before strangers.
 
 Rules (all in config.yaml under `talent_pool`):

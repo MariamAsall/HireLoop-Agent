@@ -1,6 +1,6 @@
 """A fake LinkedIn backed by fixtures/mock_profiles.json, so the whole loop runs with no account.
 
-It simulates people accepting invites, replying from a script, and applying through the Native link,
+It simulates people accepting invites, replying from a script, and applying through the HireLoop link,
 on the agent's clock, so a 10-day run takes seconds.
 """
 from __future__ import annotations
@@ -139,7 +139,7 @@ class MockLinkedIn(LinkedInAdapter):
                 chat["msgs"].append({"dir": "in", "text": text, "at": now.isoformat(), "attachments": att})
                 ev.append({"type": "message", "public_id": pid, "chat_id": chat["id"], "text": text,
                            "attachments": att, "at": now.isoformat()})
-            # people who said they'd apply do so via the Native link a few hours later
+            # people who said they'd apply do so via the HireLoop link a few hours later
             if chat.get("applied") is None and chat["msgs"][-1]["dir"] == "in" and \
                     re.search(r"apply", chat["msgs"][-1]["text"], re.I) and \
                     now >= datetime.fromisoformat(chat["msgs"][-1]["at"]) + timedelta(hours=APPLY_AFTER_H):

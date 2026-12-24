@@ -1,4 +1,4 @@
-"""Feature 13: Native's talent pool is checked before LinkedIn, with retention and do-not-contact rules."""
+"""Feature 13: HireLoop's talent pool is checked before LinkedIn, with retention and do-not-contact rules."""
 from datetime import timedelta
 
 from app import pool
