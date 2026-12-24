@@ -1,14 +1,112 @@
 # HireLoop AI recruiter agent
 
-A working prototype of an AI recruiter for HireLoop. A team member gives it a role (the JD, must-haves,
-nice-to-haves, exclusions, a target number and an application method). From then on it runs the
-outreach loop on LinkedIn every working day: intake, one-time template approval, search, score and rank,
-connection request, job message, follow-up, reply handling and tracking. The only human step is approving
-the three message templates once per role.
+**An AI recruiter that sources, scores and contacts candidates on LinkedIn every working day, with one human approval per role.**
+
+[**▶ Live demo**](https://mariamasall-recruiter-agent-dashboard-redesign-dashboard-5swxwn.streamlit.app) ·
+[Solution design (PDF)](docs/Solution_Design.pdf) ·
+[Prompts and templates (PDF)](docs/Prompts_and_Templates.pdf) ·
+[Sample output](docs/sample_output.md) ·
+[No-code version (n8n)](n8n/README.md)
+
+![HireLoop dashboard home](docs/screenshots/1_home.png)
+
+A team member gives the agent a role: the job description, must-haves, nice-to-haves, exclusions, a target
+number and an application method. From then on it runs the outreach loop on LinkedIn every working day:
+intake, one-time template approval, search, score and rank, connection request, job message, follow-up,
+reply handling and tracking. The only human step is approving the three message templates once per role.
 
 It runs fully offline against a mock LinkedIn of 32 fictional profiles, so the whole flow can be shown
 without touching real people. When you're ready, it can switch to a real test account, either for free through the open-source `linkedin-api` library or through
 Unipile's paid API.
+
+## Live demo
+
+**[Open the dashboard](https://mariamasall-recruiter-agent-dashboard-redesign-dashboard-5swxwn.streamlit.app)**
+(hosted on Streamlit Community Cloud, from the `redesign-dashboard` branch). It shows the result of the offline
+demo: three roles for two clients, 12 working days on a fake clock for the first client and 10 for the second, all with fictional people. If the page
+says the app is asleep, press the wake-up button and give it about 30 seconds. A GitHub Action visits it every
+6 hours to keep it awake.
+
+To run the same demo on your own machine, see [Run the demo](#run-the-demo-offline-about-1-minute).
+
+## How it works
+
+```
+ Role form ─► 1 Intake ─► 2 Templates ─► team approves once
+                                                │
+          ┌─────────────── every working hour ──┘
+          ▼
+   3 Search (talent pool first, then LinkedIn)
+          ▼
+   4 Score and rank   AI says yes / no / unknown per criterion, code computes 0-100
+          ▼
+   5 Connection note ─► 6 Job message ─► 7 One follow-up
+                                │
+                                ▼
+                         8 Replies: answer from the JD, flag a human, or stop
+                                ▼
+                         9 Tracking: dashboard, CSV, Google Sheet
+
+ Safety guard on every LinkedIn action: daily and weekly caps, pacing, working hours,
+ warm-up, adaptive slow-down, kill switch
+```
+
+**Scoring:** must-haves are worth 60 points (unknown counts half), nice-to-haves 30, a target company or
+industry 10, and any failed must-have caps the score at 40. Only people at 60 or more are contacted, best first.
+
+**Messages:** the AI writes only one personal line (`{hook}`, for example "your move from EY to PepsiCo Egypt").
+Every other word comes from the approved template and the job description. Before sending, code checks the
+200-character limit, the confidential client name, numbers that aren't in the JD or profile, and links.
+
+## The dashboard
+
+The team's view of the agent, in [`dashboard.py`](dashboard.py) (Streamlit). Screenshots are from the offline demo.
+
+### Home
+The screenshot at the top of this page. What needs a person right now (here, a salary question the agent can't answer), the headline numbers
+(contacted, replied, applied, invites accepted) and one card per open role.
+
+### Dashboard
+![Dashboard](docs/screenshots/2_dashboard.png)
+The four numbers the brief asked for (invites sent, acceptance rate, reply rate, applications) plus
+shortlisted people and how many came from the talent pool. Charts break them down by role, and show where
+candidates are now and how match scores spread. Filter by role at the top.
+
+### Candidates
+![Candidates](docs/screenshots/3_candidates.png)
+Everyone the agent shortlisted, with match score, status and role. Search by name, company or skill, filter by
+status or period, and open a person to see why they matched and their full timeline (shortlisted, invited,
+connected, job sent, followed up, replied, applied).
+
+### Conversations
+![Conversations](docs/screenshots/4_conversations.png)
+Every LinkedIn chat the agent had, like a messaging app. Each message the agent sent has a **receipt** that
+shows where every part came from (role file, JD, profile or AI) and which checks it passed.
+
+### Roles
+![Roles](docs/screenshots/5_roles.png)
+Each role's progress against its target, its status (Open, On hold, Filled) and its three message templates,
+with the placeholders highlighted. This is where the team approves or edits the templates.
+
+### Talent pool
+![Talent pool](docs/screenshots/6_talent_pool.png)
+Everyone HireLoop has screened, kept for 365 days and re-scored for each new role before LinkedIn is searched.
+In the demo, 13 people for the second client's role came straight from the pool, with no search and no invite.
+
+## Tech stack
+
+| Part | Technology |
+|---|---|
+| Language and tooling | Python 3.12, uv, pytest (97 tests) |
+| AI | Google Gemini (`gemini-3.8-flash`, google-genai SDK), JSON output checked with Pydantic, rule fallback for every step |
+| LinkedIn | One adapter interface: mock (demo), Unipile REST API and webhooks (httpx), or the free `linkedin-api` library |
+| Data | SQLite, CSV export, Google Sheets (gspread), pypdf for JD files |
+| Scheduling | APScheduler, Cairo working hours (zoneinfo), a fake clock for the demo |
+| Dashboard | Streamlit, pandas, Altair, fpdf2 |
+| Hosting | Streamlit Community Cloud, GitHub Actions keep-awake job, Dev Container |
+| No-code | n8n workflows with Data Tables |
+
+## Documents
 
 | Document | What it covers |
 |---|---|
