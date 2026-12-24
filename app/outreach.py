@@ -124,7 +124,7 @@ class Agent:
             "SELECT linkedin_id FROM screened WHERE role_id=? AND screened_at>=?", (role["id"], rescreen))}
         scored: list[dict] = []
 
-        # 1. Native's talent pool: no search, and no profile view unless the stored profile is stale.
+        # 1. HireLoop's talent pool: no search, and no profile view unless the stored profile is stale.
         pooled, refreshed = [], 0
         for full in pool.candidates(self.conn, self.cfg, self.now(), role["id"], blocked):
             if full.pop("_stale"):

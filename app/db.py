@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS role_candidates (
   chat_id TEXT, invitation_id TEXT, cv_ref TEXT,
   needs_human INTEGER DEFAULT 0, human_note TEXT,
   pending_reply TEXT,
-  source TEXT DEFAULT 'search',         -- search = found on LinkedIn now, pool = Native's own talent pool
+  source TEXT DEFAULT 'search',         -- search = found on LinkedIn now, pool = HireLoop's own talent pool
   UNIQUE (role_id, candidate_id)
 );
 CREATE TABLE IF NOT EXISTS messages (

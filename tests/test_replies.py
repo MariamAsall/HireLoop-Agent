@@ -4,7 +4,7 @@ from app.intake import rule_intake
 from app.replies import decide
 
 FACTS = rule_intake(load_role_file(ROOT / "roles/senior_accountant.yaml")).facts
-HINT = "you can apply here: https://native.example/jobs/senior-accountant-cairo"
+HINT = "you can apply here: https://hireloop.example/jobs/senior-accountant-cairo"
 
 
 class NoAI:

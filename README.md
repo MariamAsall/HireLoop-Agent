@@ -1,6 +1,6 @@
-# Native AI recruiter agent
+# HireLoop AI recruiter agent
 
-A working prototype of an AI recruiter for Native. A team member gives it a role (the JD, must-haves,
+A working prototype of an AI recruiter for HireLoop. A team member gives it a role (the JD, must-haves,
 nice-to-haves, exclusions, a target number and an application method). From then on it runs the
 outreach loop on LinkedIn every working day: intake, one-time template approval, search, score and rank,
 connection request, job message, follow-up, reply handling and tracking. The only human step is approving
@@ -161,7 +161,7 @@ app/
   scoring.py        step 4: verdicts per criterion -> score + one-line reason
   replies.py        step 8: classify replies, answer from the JD, escalate
   guard.py          caps, pacing, working hours, warm-up, adaptive safety, kill switch
-  pool.py           Native talent pool, retention, forget
+  pool.py           HireLoop talent pool, retention, forget
   receipts.py       message receipts
   sheets.py         CSV / Google Sheets export
   llm.py            Gemini wrapper: JSON schema, retries, rule fallback
