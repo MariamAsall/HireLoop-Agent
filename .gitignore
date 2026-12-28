@@ -9,3 +9,6 @@ allowlist.yaml
 config.local.yaml
 *.csv
 .demo.lock
+
+# real CV datasets stay local
+eval/Resume.csv

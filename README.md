@@ -29,6 +29,12 @@ says the app is asleep, press the wake-up button and give it about 30 seconds. A
 
 To run the same demo on your own machine, see [Run the demo](#run-the-demo-offline-about-1-minute).
 
+## Scoring evaluation on real CVs
+
+`scripts/evaluate_scoring.py` measures how often the agent's scoring agrees with a person on real, anonymised
+CVs from a public dataset. You label 30 CVs yourself, the agent scores the same 30, and the script reports the
+agreement, precision, recall and rank correlation. Steps are in [eval/README.md](eval/README.md).
+
 ## How it works
 
 ```

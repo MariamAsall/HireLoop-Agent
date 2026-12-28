@@ -1,0 +1,37 @@
+# Evaluation role: the Senior Accountant role without the Cairo/Giza location rule, so CVs from any
+# country (for example the public Kaggle resume dataset) can be judged on skills and experience alone.
+id: eval-senior-accountant
+client:
+  name: Example Client
+  sister_companies: []
+title: Senior Accountant
+status: open
+target_count: 30
+apply_method: link
+apply_value: https://hireloop.example/jobs/senior-accountant
+client_visible: false
+language: en
+must_haves:
+  - 4 or more years of accounting experience
+  - Accounting, finance or commerce degree
+nice_to_haves:
+  - Big 4 or public accounting experience
+  - CPA or CMA (or in progress)
+  - SAP, Oracle or another ERP
+  - Month-end close and financial reporting (GAAP or IFRS)
+target_companies_or_industries: [Big 4 firms, public accounting, manufacturing, banks]
+exclusions: []
+jd: |
+  Senior Accountant, full time.
+
+  Responsibilities
+  - Own the monthly close, including accruals, prepayments and reconciliations.
+  - Prepare management accounts and financial statements (GAAP or IFRS).
+  - Review AP and AR entries and supervise junior accountants.
+  - Support tax returns and the external audit.
+
+  Requirements
+  - 4 or more years of accounting experience.
+  - Degree in accounting, finance or commerce.
+  - ERP experience (SAP, Oracle or similar) is a plus.
+  - CPA or CMA (completed or in progress) is a plus.
