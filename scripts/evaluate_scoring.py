@@ -132,11 +132,18 @@ def cmd_score(a) -> None:
     if missing:
         sys.exit(f"These labelled IDs are not in {a.cvs}: {', '.join(sorted(missing)[:10])}")
 
+    if llm.enabled:
+        _patient(llm, a.retries, a.wait)
     role = load_role_file(a.role)
     profile = intake(role, llm)
     print(f"Scoring {len(cvs)} CVs for '{role['title']}' with {llm.label}...")
     profiles = [profile_from_cv(c, llm.enabled) for c in cvs]
     scored = score_batch(profiles, profile, llm, size=a.batch)
+
+    if llm.enabled and llm.scored < len(cvs) and not a.allow_fallback:
+        sys.exit(f"\nGemini scored only {llm.scored} of {len(cvs)} CVs; the rest would use the backup rules, which "
+                 "would mix two scorers in one result. Nothing was saved. Try again later, try another model with "
+                 "GEMINI_MODEL=..., or add --allow-fallback to accept a mixed result.")
 
     rows = []
     for cv, (res, score, _unknowns) in zip(cvs, scored):
@@ -166,6 +173,32 @@ def cmd_score(a) -> None:
     print(f"\nPer-CV results: {out}   Summary: {out.with_suffix('.json')}")
 
 
+def _patient(llm, retries: int, wait: float) -> None:
+    """Gemini's free tier often answers 503 (busy). Retry each call a few times with growing waits, and count
+    how many CVs the AI actually scored, so a run that silently fell back to rules can be refused."""
+    import time
+    from app.models import BatchScores
+
+    original = llm.parse
+    llm.scored = 0
+
+    def parse(**kw):
+        if kw.get("schema") is not BatchScores:      # only the scoring calls are worth waiting for
+            return original(**kw)
+        for attempt in range(retries + 1):
+            out = original(**kw)
+            if out is not None:
+                llm.scored += len(out.results)
+                return out
+            if attempt < retries:
+                delay = wait * (attempt + 1)
+                print(f"  Gemini did not answer, trying again in {delay:.0f}s ({attempt + 1}/{retries})", flush=True)
+                time.sleep(delay)
+        return None
+
+    llm.parse = parse
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -186,6 +219,10 @@ def main(argv=None) -> None:
     s.add_argument("--out", default="eval/results.csv")
     s.add_argument("--batch", type=int, default=5, help="CVs per AI call")
     s.add_argument("--offline", action="store_true", help="use the rule fallback, no AI calls")
+    s.add_argument("--retries", type=int, default=4, help="extra tries per AI call when Gemini is busy")
+    s.add_argument("--wait", type=float, default=20, help="seconds before the first retry (grows each time)")
+    s.add_argument("--allow-fallback", action="store_true",
+                   help="report even if some CVs had to be scored by the backup rules")
     a = ap.parse_args(argv)
     cmd_sample(a) if a.cmd == "sample" else cmd_score(a)
 
