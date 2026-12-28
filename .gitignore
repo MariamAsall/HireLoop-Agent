@@ -12,3 +12,7 @@ config.local.yaml
 
 # real CV datasets stay local
 eval/Resume.csv
+eval/my_labels*.csv
+eval/results.csv
+eval/results*.json
+eval/results_*.csv

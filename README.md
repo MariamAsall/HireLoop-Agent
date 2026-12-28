@@ -35,6 +35,27 @@ To run the same demo on your own machine, see [Run the demo](#run-the-demo-offli
 CVs from a public dataset. You label 30 CVs yourself, the agent scores the same 30, and the script reports the
 agreement, precision, recall and rank correlation. Steps are in [eval/README.md](eval/README.md).
 
+**First result** (30 CVs from the [Kaggle resume dataset](https://www.kaggle.com/datasets/snehaanbhawal/resume-dataset),
+labelled by hand, role "Senior Accountant", scorer Gemini 3.5 Flash-Lite):
+
+| Metric | Result |
+|---|---|
+| Recall on strong candidates (my "good" CVs the agent also rated good) | **100%** (6 of 6) |
+| Precision on "good" (agent's "good" picks I also rated good) | 33% (6 of 18) |
+| Same contact decision (contact vs don't) | 60% |
+| Same label (good / maybe / no) | 50% |
+| Rank correlation (Spearman) | 0.61 |
+
+| My label \ Agent | no | maybe | good |
+|---|---|---|---|
+| no | 9 | 1 | 4 |
+| maybe | 2 | 0 | 8 |
+| good | 0 | 0 | 6 |
+
+The agent never missed a strong candidate and ranks CVs in broadly the same order as a person, which is what a
+first-pass screen needs. It is too generous with borderline profiles: most of its extra "good" picks were CVs I
+rated "maybe". Tightening that is the next tuning target. The CV text and labels are not in the repository.
+
 ## How it works
 
 ```
