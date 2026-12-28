@@ -42,7 +42,7 @@ With `GEMINI_API_KEY` in `.env`, this uses the same AI scorer as the agent (30 C
 free tier). Add `--offline` to try the rule fallback. It can't read years of experience from raw CV text, so
 it scores lower.
 
-If Gemini is busy (error 503, common on the free tier), each scoring call is retried up to 4 times with
+If Gemini is busy (error 503, common on the free tier), each AI call (reading the role and scoring the CVs) is retried up to 4 times with
 growing waits. If some CVs still could not be scored by the AI, the script stops without saving anything,
 so a result never silently mixes the AI and the backup rules. Run it again a bit later.
 

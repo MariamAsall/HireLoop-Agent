@@ -60,9 +60,10 @@ def test_ai_path_sends_full_cv_text(tmp_path, monkeypatch):
 
     monkeypatch.setenv("GEMINI_API_KEY", "test")
     monkeypatch.setattr(LLM, "parse", fake_parse)
+    monkeypatch.setattr("time.sleep", lambda s: None)
     out = tmp_path / "r.csv"
     ev.main(["score", "--cvs", str(ROOT / "eval" / "sample_cvs.csv"), "--labels",
-             str(ROOT / "eval" / "sample_labels.csv"), "--out", str(out)])
+             str(ROOT / "eval" / "sample_labels.csv"), "--out", str(out), "--allow-fallback"])
     assert len(seen) == 4 and all("cv_text" in p and not p["headline"] for p in seen)
     rows = out.read_text().splitlines()[1:]
     assert rows[0].startswith("s1,ACCOUNTANT,good,90,good,ai")
@@ -81,5 +82,6 @@ def test_refuses_mixed_result_when_gemini_is_busy(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as e:
         ev.main(["score", "--cvs", str(ROOT / "eval" / "sample_cvs.csv"), "--labels",
                  str(ROOT / "eval" / "sample_labels.csv"), "--out", str(out), "--retries", "2"])
-    assert "scored only 0 of 4" in str(e.value) and not out.exists()
+    assert "could not read the role" in str(e.value) and not out.exists()
+    assert calls.count("SearchProfile") == 3        # the role call is retried too
     assert calls.count("BatchScores") == 3          # first try + 2 retries

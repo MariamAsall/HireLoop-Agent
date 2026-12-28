@@ -140,6 +140,9 @@ def cmd_score(a) -> None:
     profiles = [profile_from_cv(c, llm.enabled) for c in cvs]
     scored = score_batch(profiles, profile, llm, size=a.batch)
 
+    if llm.enabled and not llm.intake_ok and not a.allow_fallback:
+        sys.exit("\nGemini could not read the role (it is busy), so the backup rules built the requirements. "
+                 "Nothing was saved. Try again later or try another model with GEMINI_MODEL=...")
     if llm.enabled and llm.scored < len(cvs) and not a.allow_fallback:
         sys.exit(f"\nGemini scored only {llm.scored} of {len(cvs)} CVs; the rest would use the backup rules, which "
                  "would mix two scorers in one result. Nothing was saved. Try again later, try another model with "
@@ -181,14 +184,16 @@ def _patient(llm, retries: int, wait: float) -> None:
 
     original = llm.parse
     llm.scored = 0
+    llm.intake_ok = False
 
     def parse(**kw):
-        if kw.get("schema") is not BatchScores:      # only the scoring calls are worth waiting for
-            return original(**kw)
         for attempt in range(retries + 1):
             out = original(**kw)
             if out is not None:
-                llm.scored += len(out.results)
+                if kw.get("schema") is BatchScores:
+                    llm.scored += len(out.results)
+                else:
+                    llm.intake_ok = True
                 return out
             if attempt < retries:
                 delay = wait * (attempt + 1)
